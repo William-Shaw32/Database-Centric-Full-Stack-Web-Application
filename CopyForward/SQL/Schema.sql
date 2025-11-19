@@ -9,6 +9,9 @@ William Picard (40190199)
 Jeremy Jauffred (40150046) 
 */
 
+-- This file will contain the database schema for the entire project
+
+
 -- Member Entity
 CREATE TABLE Members
 (

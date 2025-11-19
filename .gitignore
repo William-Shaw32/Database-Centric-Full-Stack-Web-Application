@@ -1,4 +1,8 @@
-#Ignores local database connection
+# This is the gitignore file
+# Any files placed in here will never be commited by github
+# Put files in here that are only relevant on your local machine
+
+# Ignores local database connection
 CopyForward/backend/db_config/db_local.php
 
 # Ignores SQL session files
