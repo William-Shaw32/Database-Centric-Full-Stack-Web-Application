@@ -3,7 +3,7 @@
 # Put files in here that are only relevant on your local machine
 
 # Ignores local database connection
-CopyForward/backend/db_config/db_local.php
+copy_forward/backend/db_config/db_local.php
 
 # Ignores SQL session files
 *.session.sql
