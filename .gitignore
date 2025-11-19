@@ -1,5 +1,5 @@
 #Ignores local database connection
-CopyForward/backend/db/db_local.php
+CopyForward/backend/db_config/db_local.php
 
 # Ignores SQL session files
 *.session.sql
