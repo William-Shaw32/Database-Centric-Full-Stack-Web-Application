@@ -1,1 +1,8 @@
+#Ignores local database connection
 CopyForward/backend/db/db_local.php
+
+# Ignores SQL session files
+*.session.sql
+
+# Ignores changes to VS Code settings
+.vscode/
