@@ -13,7 +13,7 @@ Jeremy Jauffred (40150046)
 
 
 -- Member Entity
-CREATE TABLE Members
+CREATE TABLE members
 (
     member_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
     pseudonym VARCHAR(255) UNIQUE NOT NULL,       -- Anonymous Pseudonym
@@ -23,7 +23,7 @@ CREATE TABLE Members
 );
 
 -- Publication Entity
-CREATE TABLE Publications
+CREATE TABLE publications
 (
     pub_id INT AUTO_INCREMENT PRIMARY KEY,                     -- Primary key
     author_id INT NOT NULL,                                    -- Author id, from member id
@@ -34,7 +34,7 @@ CREATE TABLE Publications
 );
 
 -- Download Relation
-CREATE TABLE Download_Rel
+CREATE TABLE download_Rel
 (
     download_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key (Increments even when same member downloads same publication multiple times)
     member_id INT NOT NULL,                                      -- Member who downloaded

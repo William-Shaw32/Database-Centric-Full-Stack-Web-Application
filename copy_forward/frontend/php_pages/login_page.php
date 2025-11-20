@@ -24,6 +24,7 @@ session_start();
 
 <body>
 <h1>Login</h1><br><br>
+<!-- Form to login to account -->
 <form method="POST" action="../../backend/handlers/handle_login.php"> 
     <label>Email Address:</label><br><br>
     <input type="email" name="email_adress" required><br><br>

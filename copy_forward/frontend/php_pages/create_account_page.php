@@ -12,7 +12,9 @@ Jeremy Jauffred (40150046)
 <!-- This is the frontend php file for the create account page -->
 
 <?php
-session_start(); 
+session_start();
+$success = $_SESSION['flash_success'] ?? null; # Checks if successful account creation message needs to be displayed
+unset($_SESSION['flash_success']); # Unsets the success flash
 ?>
 
 <!DOCTYPE html>
@@ -24,9 +26,10 @@ session_start();
 
 <body>
 <h1>Create New Account</h1><br><br>
+<!-- Form to create new account -->
 <form method="POST" action="../../backend/handlers/handle_account_creation.php"> 
     <label>Email Address: *</label><br><br>
-    <input type="email" name="email_adress" required><br><br>
+    <input type="email" name="email_address" required><br><br>
     <label>Password: *</label><br><br>
     <input type="password" name="password" required><br><br>
     <label>Pseudonym: *</label><br><br>
@@ -36,5 +39,10 @@ session_start();
     <button type="submit">Create Account</button><br><br>
     <a href="login_page.php">Return to Login</a>
 </form>
+<?php
+    # Prints on success
+    if ($success === true)
+        echo "Account successfully created"
+?>
 </body>
 </html> 
