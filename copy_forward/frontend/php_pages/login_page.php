@@ -21,14 +21,16 @@ session_start();
     <title>Login</title>
     <meta charset="UTF-8">
 </head>
+
 <body>
-<h1>Login Page</h1><br>
+<h1>Login</h1><br><br>
 <form method="POST" action="../../backend/handlers/handle_login.php"> 
     <label>Email Address:</label><br><br>
-    <input type="email" name="email_adress" required><br><br><br>
+    <input type="email" name="email_adress" required><br><br>
     <label>Password:</label><br><br>
     <input type="password" name="password" required><br><br><br>
-    <button type="submit">Login</button>
+    <button type="submit">Login</button><br><br>
+    <a href="create_account_page.php">Create new account</a>
 </form>
 </body>
 </html> 
