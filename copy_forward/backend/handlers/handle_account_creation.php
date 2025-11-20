@@ -1,4 +1,5 @@
-<!--
+<?php
+/*
 Comp 353: Databases 
 Section F 
 Bipin C. Desai 
@@ -7,11 +8,13 @@ Group 14
 William Shaw (40251876) 
 William Picard (40190199) 
 Jeremy Jauffred (40150046) 
--->
-
-<!-- This is a backend php file for handling the creation of an account -->
+*/
+?>
 
 <?php
+
+# This is a backend php file for handling the creation of an account
+
 session_start(); 
 require_once "../db_config/db.php"; # Database connection
 
@@ -29,13 +32,21 @@ if ($email_address === null || $password === null || $pseudonym === null)
 $select_stmt = $pdo->prepare("SELECT 1 FROM members WHERE email_address = ?");
 $select_stmt->execute([$email_address]);
 if($select_stmt->fetch() !== false)
-    die("Email already in use");
+{
+    $_SESSION['error_message'] = "Email already in use";
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;
+}
 
 # Checks for repeat Pseudonym
 $select_stmt = $pdo->prepare("SELECT 1 FROM members WHERE pseudonym = ?");
 $select_stmt->execute([$pseudonym]);
 if($select_stmt->fetch() !== false)
-    die("Pseudonym already in use");
+{
+    $_SESSION['error_message'] = "Pseudonym already in use";
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;   
+}
 
 # Hashes password
 $password_hash = password_hash($password, PASSWORD_DEFAULT);
@@ -48,7 +59,8 @@ $insert_stmt = $pdo->prepare("
 $insert_stmt->execute([$email_address, $password_hash, $pseudonym, $orcid_id]);
 
 # Sets success boolean flash
-$_SESSION['flash_success'] = true;
+$_SESSION['success_message'] = "Account created successfully";
 # Redirects back to frontend page
 header("Location: ../../frontend/php_pages/create_account_page.php");
+exit;
 ?>

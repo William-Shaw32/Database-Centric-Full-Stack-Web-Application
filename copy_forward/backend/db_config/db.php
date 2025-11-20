@@ -1,4 +1,6 @@
-<!--
+<?php
+
+/*
 Comp 353: Databases 
 Section F 
 Bipin C. Desai 
@@ -7,11 +9,10 @@ Group 14
 William Shaw (40251876) 
 William Picard (40190199) 
 Jeremy Jauffred (40150046) 
--->
+*/
 
-<!-- This file sets the pdo (PHP Database Object) which is the database connection -->
+# This file sets the pdo (PHP Database Object) which is the database connection
 
-<?php
 # Flag for running on ence server
 $using_encs_server = false;
 

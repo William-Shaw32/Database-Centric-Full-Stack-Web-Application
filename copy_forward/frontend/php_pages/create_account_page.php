@@ -1,4 +1,5 @@
-<!--
+<?php
+/*
 Comp 353: Databases 
 Section F 
 Bipin C. Desai 
@@ -7,14 +8,18 @@ Group 14
 William Shaw (40251876) 
 William Picard (40190199) 
 Jeremy Jauffred (40150046) 
--->
-
-<!-- This is the frontend php file for the create account page -->
+*/
+?>
 
 <?php
+
+# This is the frontend php file for the create account page
+
 session_start();
-$success = $_SESSION['flash_success'] ?? null; # Checks if successful account creation message needs to be displayed
-unset($_SESSION['flash_success']); # Unsets the success flash
+$success_message = $_SESSION['success_message'] ?? null; # Gets successful account creation messsage if it exists
+$error_message = $_SESSION['error_message'] ?? null; # Gets an error message if it exists
+unset($_SESSION['success_message']); # Unsets the success message
+unset($_SESSION['error_message']); # Unsets the error message
 ?>
 
 <!DOCTYPE html>
@@ -56,9 +61,11 @@ unset($_SESSION['flash_success']); # Unsets the success flash
     }   
 </script>
 <?php
-    # Prints on success
-    if ($success === true)
-        echo "Account successfully created"
+# Prints any messages if they exist
+if ($success_message !== null)
+    echo $success_message;
+if ($error_message !== null)
+    echo $error_message;
 ?>
 </body>
 </html> 
