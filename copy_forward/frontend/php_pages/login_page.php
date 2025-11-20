@@ -14,6 +14,7 @@ Jeremy Jauffred (40150046)
 <?php
 session_start(); 
 ?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -21,7 +22,13 @@ session_start();
     <meta charset="UTF-8">
 </head>
 <body>
-
-<h1>Login Page</h1>
-
-<form method="POST" action="../../Backend/handlers/handle_login.php">   
+<h1>Login Page</h1><br>
+<form method="POST" action="../../backend/handlers/handle_login.php"> 
+    <label>Email Address:</label><br><br>
+    <input type="email" name="email_adress" required><br><br><br>
+    <label>Password:</label><br><br>
+    <input type="password" name="password" required><br><br><br>
+    <button type="submit">Login</button>
+</form>
+</body>
+</html> 
