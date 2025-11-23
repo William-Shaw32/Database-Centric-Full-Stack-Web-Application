@@ -8,7 +8,7 @@ if (!isset($_SESSION["member_id"])) {
     exit();
 }
 
-if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
+if (!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
     die("Need ORCID to upload publication.");
 }
 
@@ -16,16 +16,12 @@ $author_id = $_SESSION["author_id"];
 $title = trim($_POST["title"]);
 $content = trim($_POST["content"]);
 
-$stmt = $mysqli->prepare("INSERT INTO publications (author_id, title, content) VALUES (?, ?, ?)");
-$stmt->bind_param("iss", $author_id, $title, $content);
+$stmt = $pdo->prepare("INSERT INTO publications (author_id, title, content) VALUES (?, ?, ?)");
+$success = $stmt->execute([$author_id, $title, $content]);
 
-
- if ($stmt->execute()) {
-        echo "W.";
+if ($success) {
+    echo "W.";
 } else {
-        echo "L.";
-    }
-
-$stmt->close();
-$mysqli->close();
+    echo "L.";
+}
 ?>
