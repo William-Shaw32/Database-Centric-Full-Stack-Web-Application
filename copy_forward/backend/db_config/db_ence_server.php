@@ -30,6 +30,6 @@ Jeremy Jauffred (40150046)
 #                                 *ALL* the files to be viewable on the web.
 
 $dsn = "pvc353_2";
-$user = "cpvc353_2";
+$user = "pvc353_2";
 $password = "hotsign15";
 ?>
