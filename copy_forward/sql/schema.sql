@@ -30,7 +30,7 @@ CREATE TABLE publications
     title VARCHAR(255) NOT NULL,                               -- Title
     content TEXT NOT NULL,                                     -- Text content from text file
     upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Upload timestamp
-    FOREIGN KEY (author_id) REFERENCES Members(member_id)      -- Foreign key constraint
+    FOREIGN KEY (author_id) REFERENCES members(member_id)      -- Foreign key constraint
 );
 
 -- Download Relation
@@ -41,7 +41,7 @@ CREATE TABLE download_Rel
     pub_id INT NOT NULL,                                         -- Publication that was downloaded
     download_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Download timestamp
     FOREIGN KEY (member_id) REFERENCES Members(member_id),       -- Foreign key constraint
-    FOREIGN KEY (pub_id) REFERENCES Publications(pub_id)         -- Foreign key constraint
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
 -- Donations Relation
@@ -53,7 +53,7 @@ CREATE TABLE donations
     amount DECIMAL(10, 2) NOT NULL,                              -- Donation amount
     donation_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Donation timestamp
     FOREIGN KEY (member_id) REFERENCES Members(member_id),        -- Foreign key constraint
-    FOREIGN KEY (pub_id) REFERENCES Publications(pub_id)         -- Foreign key constraint
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
 -- Committees Entity
@@ -80,5 +80,21 @@ CREATE TABLE charities
     charity_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
     charity_name VARCHAR(255) UNIQUE NOT NULL,      -- Charity name
     description TEXT NOT NULL                        -- Charity description
+);
+
+-- Comments Entity
+CREATE TABLE Comments
+(
+    comment_id INT AUTO_INCREMENT PRIMARY KEY,
+    pub_id INT NOT NULL, -- publication the comment belong to
+    member_id INT NOT NULL, -- who wrote the comment
+    comment_text TEXT NOT NULL, -- actual comment
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- timestamp of when comment is written
+    is_author_response BOOLEAN NOT NULL DEFAULT 0, -- 0 = reader comment/1 = author response
+    parent_comment_id INT NULL, -- for replies / author responses
+
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id), -- linking comment to associated publication
+    FOREIGN KEY (member_id) REFERENCES members(member_id), -- linking comment to the member who post it
+    FOREIGN KEY (parent_comment_id) REFERENCES comments(comment_id) -- allows sys. to identify which comment this one is replying to
 );
 
