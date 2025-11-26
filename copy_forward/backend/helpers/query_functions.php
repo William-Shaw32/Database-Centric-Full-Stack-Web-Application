@@ -1,6 +1,7 @@
 <?php
 
-require_once __DIR__ . '/db.php';
+require_once '../db_config/db.php';
+
 
 // Member
 function create_member($pdo, $pseudonym, $email_address, $password_hash, $orcid_id) {

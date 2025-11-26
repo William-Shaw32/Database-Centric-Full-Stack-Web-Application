@@ -2,7 +2,7 @@
 session_start();
 
 include __DIR__ . '/../db_config/db.php';
-include __DIR__ . '/../db_config/queries.php';
+require_once "../helpers/query_functions.php";
 
 $action = $_POST['action'] ?? '';
 $type = $_POST['type'] ?? '';

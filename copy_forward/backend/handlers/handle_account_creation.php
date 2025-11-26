@@ -17,6 +17,7 @@ Jeremy Jauffred (40150046)
 
 session_start(); 
 require_once "../db_config/db.php"; # Database connection
+require_once "../helpers/query_functions.php"; # Query functions
 
 # Receives POST data
 $email_address = $_POST['email_address'] ?? null;
@@ -52,11 +53,7 @@ if($select_stmt->fetch() !== false)
 $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
 # Inserts attributes
-$insert_stmt = $pdo->prepare("
-    INSERT INTO members (email_address, password_hash, pseudonym, orcid_id)
-    VALUES (?, ?, ?, ?)
-");
-$insert_stmt->execute([$email_address, $password_hash, $pseudonym, $orcid_id]);
+create_member($pdo, $pseudonym, $email_address, $password_hash, $orcid_id);
 
 # Sets success boolean flash
 $_SESSION['success_message'] = "Account created successfully";
