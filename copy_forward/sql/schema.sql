@@ -35,25 +35,25 @@ CREATE TABLE publications
 );
 
 -- Download Relation
-CREATE TABLE download_Rel
+CREATE TABLE IF NOT EXISTS download_Rel
 (
     download_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key (Increments even when same member downloads same publication multiple times)
     member_id INT NOT NULL,                                      -- Member who downloaded
     pub_id INT NOT NULL,                                         -- Publication that was downloaded
     download_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Download timestamp
-    FOREIGN KEY (member_id) REFERENCES Members(member_id),       -- Foreign key constraint
+    FOREIGN KEY (member_id) REFERENCES members(member_id),       -- Foreign key constraint
     FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
 -- Donations Relation
-CREATE TABLE donations
+CREATE TABLE IF NOT EXISTS donations
 (
     donation_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key
     member_id INT NOT NULL,                                      -- Member who donated
     pub_id INT NOT NULL,                                         -- Publication that was donated to
     amount DECIMAL(10, 2) NOT NULL,                              -- Donation amount
     donation_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Donation timestamp
-    FOREIGN KEY (member_id) REFERENCES Members(member_id),        -- Foreign key constraint
+    FOREIGN KEY (member_id) REFERENCES members(member_id),        -- Foreign key constraint
     FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
