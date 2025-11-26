@@ -39,6 +39,7 @@ unset($_SESSION['error_message']); # Unsets the error message
     <button type="submit">Login</button><br><br>
 </form>
 <a href="create_account_page.php">Create new account</a><br><br>
+<a href="home_page.php">Browse as guest</a><br><br>
 <?php
 # Prints any messages if they exist
 if ($success_message !== null)

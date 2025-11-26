@@ -10,7 +10,7 @@ if (!isset($_SESSION["member_id"])) {
     exit();
 }
 if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
-    die("Need ORCID to upload publication.");
+    die("Need ORCID ID to upload publication.");
 }
 ?>
 
