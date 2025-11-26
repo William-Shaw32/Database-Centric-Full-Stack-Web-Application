@@ -43,8 +43,8 @@ unset($_SESSION['error_message']); # Unsets the error message
     <label>Orcid ID:</label><br><br>
     <input type="number" name="orcid_id"><br><br><br>
     <button type="submit">Create Account</button><br><br>
-    <a href="login_page.php">Return to Login</a>
 </form>
+<a href="login_page.php">Return to Login</a>
 <script> 
     // Javascript to check if password matches password confirmaiton
     function CheckPassword()

@@ -37,8 +37,8 @@ unset($_SESSION['error_message']); # Unsets the error message
     <label>Password:</label><br><br>
     <input type="password" name="password" required><br><br><br>
     <button type="submit">Login</button><br><br>
-    <a href="create_account_page.php">Create new account</a>
 </form>
+<a href="create_account_page.php">Create new account</a>
 <?php
 # Prints any messages if they exist
 if ($success_message !== null)

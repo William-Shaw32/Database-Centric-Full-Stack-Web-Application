@@ -9,19 +9,19 @@ if (!isset($_SESSION["member_id"])) {
 }
 
 if (!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
-    die("Need ORCID to upload publication.");
+    $_SESSION['error_message'] = "Need ORCID to upload publication.";
 }
 
-$author_id = $_SESSION["author_id"];
+$author_id = $_SESSION["member_id"];
 $title = trim($_POST["title"]);
 $content = trim($_POST["content"]);
 
 $stmt = $pdo->prepare("INSERT INTO publications (author_id, title, content) VALUES (?, ?, ?)");
 $success = $stmt->execute([$author_id, $title, $content]);
 
-if ($success) {
-    echo "W.";
-} else {
-    echo "L.";
-}
+# Sets success boolean flash
+$_SESSION['success_message'] = "Publication uploaded successfully";
+# Redirects back to frontend page
+header("Location: ../../frontend/php_pages/pub_upload_page.php");
+exit;
 ?>

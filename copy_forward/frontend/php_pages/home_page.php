@@ -31,8 +31,8 @@ echo "Welcome back " . ($_SESSION['pseudonym'] ?? "");
 <ul>
     <li><a href="login_page.php">Login</a></li>
     <li><a href="create_account_page.php">Create Account</a></li>
-    <li><a href="pub_upload.php">Upload Publication</a></li>
-    <li><a href="display.php">CRUD Operations</a></li>
+    <li><a href="pub_upload_page.php">Upload Publication</a></li>
+    <li><a href="crud_page.php">CRUD Operations</a></li>
 </ul>
 
 
