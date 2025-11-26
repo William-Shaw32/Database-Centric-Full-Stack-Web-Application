@@ -9,12 +9,9 @@ if (!isset($_SESSION["member_id"])) {
     header("Location: login_page.php?error=not_logged_in");
     exit();
 }
-
-
 if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
     die("Need ORCID to upload publication.");
 }
-
 ?>
 
 <!DOCTYPE html>
@@ -32,7 +29,7 @@ if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
         <input type="text" id="content" name="content" required><br><br>
         <input type="submit" value="Upload Publication">
     </form><br>
-<a href="home_page.php">Return to Home</a>
+<a href="home_page.php">Return to Home</a><br><br>
 <?php
 # Prints any messages if they exist
 if ($success_message !== null)
