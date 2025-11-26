@@ -20,9 +20,9 @@ function delete_member($pdo, $member_id) {
 }
 
 // Publication
-function create_publication($pdo, $author_id, $title, $content) {
-    $stmt = $pdo->prepare("INSERT INTO publications (author_id, title, content) VALUES (?, ?, ?)");
-    return $stmt->execute([$author_id, $title, $content]);
+function create_publication($pdo, $author_id, $title, $topic, $content) {
+    $stmt = $pdo->prepare("INSERT INTO publications (author_id, title, topic, content) VALUES (?, ?, ?, ?)");
+    return $stmt->execute([$author_id, $title, $topic, $content]);
 }
 
 function update_publication($pdo, $pub_id, $author_id, $title, $content) {

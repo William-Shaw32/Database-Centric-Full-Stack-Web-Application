@@ -42,8 +42,8 @@ unset($_SESSION['error_message']); # Unsets the error message
     <input type="text" name="pseudonym" required><br><br>
     <label>Orcid ID:</label><br><br>
     <input type="number" name="orcid_id"><br><br><br>
-    <button type="submit">Create Account</button><br><br>
-</form>
+    <button type="submit">Create Account</button>
+</form><br><br><br>
 <a href="login_page.php">Return to Login</a><br><br>
 <script> 
     // Javascript to check if password matches password confirmaiton

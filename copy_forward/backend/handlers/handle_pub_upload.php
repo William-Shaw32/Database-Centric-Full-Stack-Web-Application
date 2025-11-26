@@ -15,9 +15,10 @@ if (!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
 
 $author_id = $_SESSION["member_id"];
 $title = trim($_POST["title"]);
+$topic = trim($_POST["topic"]);
 $content = trim($_POST["content"]);
 
-create_publication($pdo, $author_id, $title, $content);
+create_publication($pdo, $author_id, $title, $topic, $content);
 
 # Sets success boolean flash
 $_SESSION['success_message'] = "Publication uploaded successfully";

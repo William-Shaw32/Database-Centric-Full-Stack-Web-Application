@@ -10,6 +10,7 @@ William Picard (40190199)
 Jeremy Jauffred (40150046) 
 */
 ?>
+
 <?php
 # This is the frontend php file for the home page
 session_start(); 
@@ -33,12 +34,13 @@ $hasOrcid = !empty($_SESSION['orcid_id']);
 echo "Welcome back " . ($_SESSION['pseudonym'] ?? "");
 ?>
 <ul>
-    <li><a href="pub_upload_page.php", id="upload_link">Upload Publication</a></li>
-    <li><a href="crud_page.php">CRUD Operations</a></li>
+    <li><a href="search_pub_page.php">Search for Publications</a></li><br>
+    <li><a href="pub_upload_page.php", id="upload_link">Upload Publication</a></li><br>
+    <li><a href="crud_page.php">CRUD Operations</a></li><br>
     <?php if (isset($_SESSION['member_id'])): ?>
-        <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
+        <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li><br>
     <?php else: ?>
-        <li><a href="login_page.php">Log In</a></li>
+        <li><a href="login_page.php">Log In</a></li><br>
     <?php endif; ?>
 </ul>
 <script>

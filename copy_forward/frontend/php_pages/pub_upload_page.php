@@ -25,10 +25,12 @@ if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
     <form action="../../backend/handlers/handle_pub_upload.php" method="post">
         <label for="title">Title:</label><br>
         <input type="text" id="title" name="title" required><br><br>
+        <label for="topic">Topic:</label><br>
+        <input type="text" id="topic" name="topic"><br><br>
         <label for="content">Content:</label><br>
-        <input type="text" id="content" name="content" required><br><br>
+        <textarea id="content" name="content" required style="width: 400px; height: 120px;"></textarea><br><br>
         <input type="submit" value="Upload Publication">
-    </form><br>
+    </form><br><br>
 <a href="home_page.php">Return to Home</a><br><br>
 <?php
 # Prints any messages if they exist

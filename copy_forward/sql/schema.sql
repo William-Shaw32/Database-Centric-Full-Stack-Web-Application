@@ -28,6 +28,7 @@ CREATE TABLE publications
     pub_id INT AUTO_INCREMENT PRIMARY KEY,                     -- Primary key
     author_id INT NOT NULL,                                    -- Author id, from member id
     title VARCHAR(255) NOT NULL,                               -- Title
+    topic VARCHAR(255),                                         -- Topic, nullable
     content TEXT NOT NULL,                                     -- Text content from text file
     upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Upload timestamp
     FOREIGN KEY (author_id) REFERENCES members(member_id)      -- Foreign key constraint

@@ -36,8 +36,8 @@ unset($_SESSION['error_message']); # Unsets the error message
     <input type="email" name="email_address" required><br><br>
     <label>Password:</label><br><br>
     <input type="password" name="password" required><br><br><br>
-    <button type="submit">Login</button><br><br>
-</form>
+    <button type="submit">Login</button>
+</form><br><br><br>
 <a href="create_account_page.php">Create new account</a><br><br>
 <a href="home_page.php">Browse as guest</a><br><br>
 <?php
