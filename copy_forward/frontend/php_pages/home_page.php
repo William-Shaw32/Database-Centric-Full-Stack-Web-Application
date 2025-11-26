@@ -54,12 +54,5 @@ echo "Welcome back " . ($_SESSION['pseudonym'] ?? "");
         }
     });
 </script>
-<?php
-# Prints any messages if they exist
-if ($success_message !== null)
-    echo $success_message;
-if ($error_message !== null)
-    echo $error_message;
-?>
 </body>
 </html> 
