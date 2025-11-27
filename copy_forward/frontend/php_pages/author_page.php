@@ -223,7 +223,7 @@ try {
 
 <?php if ($is_owner && !empty($rejected_publications)): ?>
 <div class="rejected-section">
-    <h2>❌ Rejected Publications (<?php echo count($rejected_publications); ?>)</h2>
+    <h2>Rejected Publications (<?php echo count($rejected_publications); ?>)</h2>
     <p>These publications were rejected by moderators.</p>
     <table border="1" cellpadding="5">
         <tr>
@@ -246,7 +246,7 @@ try {
 
 <?php if ($is_owner && !empty($pending_updates)): ?>
 <div class="pending-section">
-    <h2>⏳ Pending Updates (<?php echo count($pending_updates); ?>)</h2>
+    <h2>Pending Updates (<?php echo count($pending_updates); ?>)</h2>
     <p>These updates are awaiting moderator approval.</p>
     <table border="1" cellpadding="5">
         <tr>
