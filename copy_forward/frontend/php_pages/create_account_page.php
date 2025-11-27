@@ -41,7 +41,13 @@ unset($_SESSION['error_message']);
 <h1>Create New Account</h1>
 <h2>Step 2: Account Information</h2>
 <?php if ($is_first_user): ?>
-<p style="color: green;"><strong>You are creating the first account (Administrator (that's for later))</strong></p>
+<p style="color: green;"><strong>You are creating the first account (Administrator)</strong></p>
+<p>As administrator, you will be able to:</p>
+<ul>
+    <li>Manage all members and assign moderator roles</li>
+    <li>Moderate content (approve/reject publications and updates)</li>
+    <li>Post publications (if you provide an ORCID ID)</li>
+</ul>
 <?php else: ?>
 <p>You have been invited by: <strong><?php echo htmlspecialchars($inviter_pseudonym); ?></strong></p>
 <?php endif; ?>
@@ -49,12 +55,16 @@ unset($_SESSION['error_message']);
 
 <form method="POST" action="../../backend/handlers/handle_account_creation.php" onsubmit="return ValidateForm()"> 
     
+    <?php if (!$is_first_user): ?>
     <h3>Account Type</h3>
     <label>Select your role: *</label><br><br>
     <input type="radio" name="role" id="role_member" value="member" checked>
     <label for="role_member">Member (can browse and download publications)</label><br>
     <input type="radio" name="role" id="role_author" value="author">
     <label for="role_author">Author (can also upload publications - requires ORCID)</label><br><br>
+    <?php else: ?>
+    <input type="hidden" name="role" value="administrator">
+    <?php endif; ?>
 
     <h3>Login Credentials</h3>
     <label>Email Address: *</label><br>
@@ -82,11 +92,15 @@ unset($_SESSION['error_message']);
     <label>Recovery Email: *</label><br>
     <input type="email" name="recovery_email" required><br><br>
 
-    <h3>Author Information (Required for Authors)</h3>
+    <h3>Author Information <?php echo $is_first_user ? '(Optional for Administrator)' : '(Required for Authors)'; ?></h3>
     <label>ORCID ID:</label><br>
     <input type="text" name="orcid_id" id="orcid_id" placeholder="e.g., 0000-0002-1234-5678">
     <br>
+    <?php if ($is_first_user): ?>
+    <small>ORCID is optional for administrators, but required if you want to upload publications.</small><br><br><br>
+    <?php else: ?>
     <small>ORCID is required if you want to upload publications as an author.</small><br><br><br>
+    <?php endif; ?>
     
     <button type="submit">Create Account</button>
 </form>
@@ -96,11 +110,12 @@ unset($_SESSION['error_message']);
 <a href="login_page.php">Return to Login</a><br><br>
 
 <script> 
+    const isFirstUser = <?php echo $is_first_user ? 'true' : 'false'; ?>;
+    
     function ValidateForm()
     {
         const password = document.getElementById("password").value;
         const passwordConfirm = document.getElementById("passwordConfirm").value;
-        const role = document.querySelector('input[name="role"]:checked').value;
         const orcidId = document.getElementById("orcid_id").value.trim();
         
         // Check password match
@@ -110,27 +125,32 @@ unset($_SESSION['error_message']);
             return false;
         }
         
-        // Check ORCID for authors
-        if (role === "author" && orcidId === "")
-        {
-            alert("ORCID ID is required for authors");
-            return false;
+        // Check ORCID for authors (not required for first user/administrator)
+        if (!isFirstUser) {
+            const role = document.querySelector('input[name="role"]:checked').value;
+            if (role === "author" && orcidId === "")
+            {
+                alert("ORCID ID is required for authors");
+                return false;
+            }
         }
         
         return true;
     }
     
-    // Show/hide ORCID requirement based on role selection
-    document.querySelectorAll('input[name="role"]').forEach(function(radio) {
-        radio.addEventListener('change', function() {
-            const orcidInput = document.getElementById("orcid_id");
-            if (this.value === 'author') {
-                orcidInput.required = true;
-            } else {
-                orcidInput.required = false;
-            }
+    // Show/hide ORCID requirement based on role selection (only for non-first-user)
+    if (!isFirstUser) {
+        document.querySelectorAll('input[name="role"]').forEach(function(radio) {
+            radio.addEventListener('change', function() {
+                const orcidInput = document.getElementById("orcid_id");
+                if (this.value === 'author') {
+                    orcidInput.required = true;
+                } else {
+                    orcidInput.required = false;
+                }
+            });
         });
-    });
+    }
 </script>
 
 <?php

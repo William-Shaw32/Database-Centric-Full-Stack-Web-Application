@@ -22,13 +22,7 @@ if (!isset($_SESSION["member_id"])) {
     exit();
 }
 
-# Check if user is an author
-if ($_SESSION['role'] !== 'author') {
-    $_SESSION['error_message'] = "Only authors can upload publications.";
-    header("Location: ../../frontend/php_pages/home_page.php");
-    exit();
-}
-
+# Check if user has ORCID (required to post, regardless of role)
 if (!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
     $_SESSION['error_message'] = "Need ORCID to upload publication.";
     header("Location: ../../frontend/php_pages/pub_upload_page.php");
@@ -40,10 +34,11 @@ $title = trim($_POST["title"]);
 $topic = trim($_POST["topic"]);
 $content = trim($_POST["content"]);
 
+# Create publication (will be in 'pending' status)
 $result = create_publication($pdo, $author_id, $title, $topic, $content);
 
 if ($result) {
-    $_SESSION['success_message'] = "Publication uploaded successfully";
+    $_SESSION['success_message'] = "Publication submitted successfully! It will be reviewed by a moderator before being published.";
     header("Location: ../../frontend/php_pages/pub_upload_page.php");
 } else {
     $_SESSION['error_message'] = "Error uploading publication. Please try again.";

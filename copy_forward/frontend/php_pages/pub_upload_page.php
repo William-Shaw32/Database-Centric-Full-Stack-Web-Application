@@ -13,6 +13,9 @@ Jeremy Jauffred (40150046)
 
 <?php
 session_start();
+require_once "../../backend/db_config/db.php";
+require_once "../../backend/helpers/query_functions.php";
+
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 unset($_SESSION['success_message']);
@@ -23,14 +26,13 @@ if (!isset($_SESSION["member_id"])) {
     exit();
 }
 
-# Check if user is an author
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'author') {
-    die("Only authors can upload publications. Your account type is 'member'.");
+# Check if user has ORCID (required to post, regardless of role)
+if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
+    die("Need ORCID ID to upload publication. Any role can post if they have an ORCID.");
 }
 
-if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
-    die("Need ORCID ID to upload publication.");
-}
+# Get user's pending publications
+$pending_pubs = get_author_pending_publications($pdo, $_SESSION['member_id']);
 ?>
 
 <!DOCTYPE html>
@@ -38,11 +40,35 @@ if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
 <head>
     <title>Upload Publication</title>
     <meta charset="UTF-8">
+    <style>
+        .pending-list {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+    </style>
 </head>
 <body>
     <h1>Upload Publication</h1>
-    <p>You are logged in as: <strong><?php echo htmlspecialchars($_SESSION['pseudonym']); ?></strong> (Author)</p>
+    <p>You are logged in as: <strong><?php echo htmlspecialchars($_SESSION['pseudonym']); ?></strong></p>
     <br>
+    
+    <div style="background-color: #e3f2fd; border: 1px solid #2196F3; padding: 15px; margin-bottom: 20px;">
+        <strong>ℹ️ Moderation Notice:</strong>
+        <p>All new publications are reviewed by a moderator before being published. You will be notified once your publication is approved.</p>
+    </div>
+    
+    <?php if (!empty($pending_pubs)): ?>
+    <div class="pending-list">
+        <strong>⏳ Your Pending Publications (<?php echo count($pending_pubs); ?>):</strong>
+        <ul>
+            <?php foreach ($pending_pubs as $pub): ?>
+                <li><?php echo htmlspecialchars($pub['title']); ?> - Submitted: <?php echo htmlspecialchars($pub['upload_time']); ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <?php endif; ?>
     
     <form action="../../backend/handlers/handle_pub_upload.php" method="post">
         <label for="title">Title: *</label><br>
@@ -54,7 +80,7 @@ if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
         <label for="content">Content: *</label><br>
         <textarea id="content" name="content" required style="width: 500px; height: 200px;"></textarea><br><br>
         
-        <input type="submit" value="Upload Publication">
+        <input type="submit" value="Submit for Review">
     </form>
     <br><br>
     

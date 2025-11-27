@@ -26,12 +26,16 @@ CREATE TABLE members
     address TEXT NOT NULL,                        -- Postal address
     recovery_email VARCHAR(255) UNIQUE NOT NULL,         -- Recovery email address
 
-    role ENUM('member','author') NOT NULL DEFAULT 'member', -- Type of account
+    role ENUM('member','author','moderator','administrator') NOT NULL DEFAULT 'member', -- Type of account
 
     inviter_member_id INT NULL,                   -- The member who introduced this user
     matrix_code TEXT,                             -- Verification matrix (e.g. 5x5 characters)
     matrix_expires_at DATETIME,                   -- Expiry date/time of current matrix
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Account creation timestamp
+    
+    -- Warning system for content moderation
+    warning_count INT NOT NULL DEFAULT 0,         -- Number of warnings received
+    last_warning_at DATETIME NULL,                -- Timestamp of last warning
 
     FOREIGN KEY (inviter_member_id) REFERENCES members(member_id)
 );
@@ -47,8 +51,54 @@ CREATE TABLE publications
     content TEXT NOT NULL,                                     -- Text content from text file
     upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Upload timestamp
     derived_from_pub_id INT NULL,                              -- If this is a derived work, reference to original
+    
+    -- Moderation status
+    moderation_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+    moderated_by INT NULL,                                     -- Moderator who reviewed
+    moderated_at DATETIME NULL,                                -- When it was moderated
+    rejection_reason TEXT NULL,                                -- Reason if rejected
+    
     FOREIGN KEY (author_id) REFERENCES members(member_id),     -- Foreign key constraint
-    FOREIGN KEY (derived_from_pub_id) REFERENCES publications(pub_id) -- Reference to parent publication
+    FOREIGN KEY (derived_from_pub_id) REFERENCES publications(pub_id), -- Reference to parent publication
+    FOREIGN KEY (moderated_by) REFERENCES members(member_id)   -- Moderator reference
+);
+
+-- Publication Update Requests (for author edits that need moderation)
+CREATE TABLE publication_updates
+(
+    update_id INT AUTO_INCREMENT PRIMARY KEY,
+    pub_id INT NOT NULL,                                       -- Original publication
+    author_id INT NOT NULL,                                    -- Author making the update
+    new_title VARCHAR(255) NOT NULL,                           -- New title
+    new_topic VARCHAR(255),                                    -- New topic
+    new_content TEXT NOT NULL,                                 -- New content
+    update_reason TEXT,                                        -- Reason for update (e.g., fixing errors from comments)
+    
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- When update was submitted
+    moderation_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+    moderated_by INT NULL,                                     -- Moderator who reviewed
+    moderated_at DATETIME NULL,                                -- When it was moderated
+    rejection_reason TEXT NULL,                                -- Reason if rejected
+    
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+    FOREIGN KEY (author_id) REFERENCES members(member_id),
+    FOREIGN KEY (moderated_by) REFERENCES members(member_id)
+);
+
+-- Content Warnings (blacklisted content records)
+CREATE TABLE content_warnings
+(
+    warning_id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,                                    -- Member who was warned
+    content_type ENUM('publication', 'update', 'comment') NOT NULL, -- Type of content
+    content_id INT NOT NULL,                                   -- ID of the rejected content
+    reason TEXT NOT NULL,                                      -- Reason for warning
+    issued_by INT NOT NULL,                                    -- Moderator who issued warning
+    issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    acknowledged BOOLEAN NOT NULL DEFAULT 0,                   -- Whether member acknowledged the warning
+    
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    FOREIGN KEY (issued_by) REFERENCES members(member_id)
 );
 
 -- Download Relation

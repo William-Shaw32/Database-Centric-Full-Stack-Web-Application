@@ -42,7 +42,7 @@ if ($author_pseudonym !== '')
     $author_id = (int)$row['member_id'];
 }
 
-// Builds the base query
+// Builds the base query - ONLY SEARCH APPROVED PUBLICATIONS
 $query = "SELECT p.*, m.pseudonym, COALESCE(download_summary.download_count, 0) AS download_count 
 FROM publications p 
 LEFT JOIN members m ON p.author_id = m.member_id
@@ -52,7 +52,7 @@ LEFT JOIN (
     GROUP BY pub_id
 ) AS download_summary 
 ON p.pub_id = download_summary.pub_id
-WHERE 1 = 1";
+WHERE p.moderation_status = 'approved'";
 
 // Appends filtration conditions
 $params = []; 

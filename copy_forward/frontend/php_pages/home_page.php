@@ -15,12 +15,24 @@ Jeremy Jauffred (40150046)
 # This is the frontend php file for the home page
 session_start(); 
 require_once "../../backend/db_config/db.php"; # Database connection
+require_once "../../backend/helpers/query_functions.php"; # Query functions
 
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 unset($_SESSION['success_message']);
 unset($_SESSION['error_message']);
 $hasOrcid = !empty($_SESSION['orcid_id']);
+$role = $_SESSION['role'] ?? null;
+
+# Check for unacknowledged warnings
+$unacknowledged_warnings = [];
+if (isset($_SESSION['member_id'])) {
+    try {
+        $unacknowledged_warnings = get_unacknowledged_warnings($pdo, $_SESSION['member_id']);
+    } catch (Exception $e) {
+        $unacknowledged_warnings = [];
+    }
+}
 
 # Initialize arrays with empty defaults
 $popular_items = [];
@@ -28,13 +40,14 @@ $new_items = [];
 $authors = [];
 
 try {
-    # Query for most downloaded publications (popular items)
+    # Query for most downloaded publications (popular items) - ONLY APPROVED
     $popular_query = $pdo->prepare("
         SELECT p.pub_id, p.title, p.topic, m.pseudonym AS author_name, 
                COUNT(d.download_id) AS download_count
         FROM publications p
         LEFT JOIN download_Rel d ON p.pub_id = d.pub_id
         LEFT JOIN members m ON p.author_id = m.member_id
+        WHERE p.moderation_status = 'approved'
         GROUP BY p.pub_id, p.title, p.topic, m.pseudonym
         ORDER BY download_count DESC
         LIMIT 5
@@ -47,11 +60,12 @@ try {
 }
 
 try {
-    # Query for newest publications (new items)
+    # Query for newest publications (new items) - ONLY APPROVED
     $new_query = $pdo->prepare("
         SELECT p.pub_id, p.title, p.topic, p.upload_time, m.pseudonym AS author_name
         FROM publications p
         LEFT JOIN members m ON p.author_id = m.member_id
+        WHERE p.moderation_status = 'approved'
         ORDER BY p.upload_time DESC
         LIMIT 5
     ");
@@ -63,12 +77,13 @@ try {
 }
 
 try {
-    # Query for list of authors (members with ORCID who have publications)
+    # Query for list of authors (members with ORCID who have APPROVED publications)
     $authors_query = $pdo->prepare("
         SELECT DISTINCT m.member_id, m.pseudonym, COUNT(p.pub_id) AS publication_count
         FROM members m
         INNER JOIN publications p ON m.member_id = p.author_id
         WHERE m.orcid_id IS NOT NULL AND m.orcid_id != ''
+        AND p.moderation_status = 'approved'
         GROUP BY m.member_id, m.pseudonym
         ORDER BY publication_count DESC
         LIMIT 10
@@ -79,6 +94,18 @@ try {
     # Table might not exist yet, keep empty array
     $authors = [];
 }
+
+# Get pending content count for moderators/admins
+$pending_count = 0;
+if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'administrator')) {
+    try {
+        $pending_pubs = $pdo->query("SELECT COUNT(*) FROM publications WHERE moderation_status = 'pending'")->fetchColumn();
+        $pending_updates = $pdo->query("SELECT COUNT(*) FROM publication_updates WHERE moderation_status = 'pending'")->fetchColumn();
+        $pending_count = $pending_pubs + $pending_updates;
+    } catch (PDOException $e) {
+        $pending_count = 0;
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -86,17 +113,53 @@ try {
 <head>
     <title>Home - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        .warning-banner {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        .pending-badge {
+            background-color: #f44336;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+        .role-badge {
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            color: white;
+        }
+        .role-administrator { background-color: #ff9800; }
+        .role-moderator { background-color: #2196F3; }
+        .role-author { background-color: #4CAF50; }
+        .role-member { background-color: #9e9e9e; }
+    </style>
 </head>
 
 <body>
 <h1>CopyForward Publishing System</h1>
 <?php
 if (isset($_SESSION['pseudonym'])) {
-    echo "<p>Welcome back, " . htmlspecialchars($_SESSION['pseudonym']) . "!</p>";
+    echo "<p>Welcome back, " . htmlspecialchars($_SESSION['pseudonym']) . "! ";
+    if ($role) {
+        echo "<span class='role-badge role-" . htmlspecialchars($role) . "'>" . ucfirst(htmlspecialchars($role)) . "</span>";
+    }
+    echo "</p>";
 } else {
-    echo "<p>Welcome, Guest! <a href='login_page.php'>Log in</a> or <a href='create_account_page.php'>create an account</a> to download publications.</p>";
+    echo "<p>Welcome, Guest! <a href='login_page.php'>Log in</a> or <a href='invitation_page.php'>create an account</a> to download publications.</p>";
 }
 ?>
+
+<?php if (!empty($unacknowledged_warnings)): ?>
+<div class="warning-banner">
+    <strong>⚠️ You have <?php echo count($unacknowledged_warnings); ?> unacknowledged warning(s).</strong>
+    <a href="warnings_page.php">View Warnings</a>
+</div>
+<?php endif; ?>
 
 <hr>
 
@@ -105,8 +168,15 @@ if (isset($_SESSION['pseudonym'])) {
 <ul>
     <li><a href="search_pub_page.php">Search for Publications</a></li>
     <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
-    <li><a href="crud_page.php">CRUD Operations</a></li>
     <?php if (isset($_SESSION['member_id'])): ?>
+        <li><a href="warnings_page.php">My Warnings</a></li>
+        <?php if ($role === 'moderator' || $role === 'administrator'): ?>
+            <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?><span class="pending-badge"><?php echo $pending_count; ?></span><?php endif; ?></a></li>
+        <?php endif; ?>
+        <?php if ($role === 'administrator'): ?>
+            <li><a href="admin_page.php">Administrator Panel</a></li>
+        <?php endif; ?>
+        <li><a href="crud_page.php">CRUD Operations</a></li>
         <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
     <?php else: ?>
         <li><a href="login_page.php">Log In</a></li>

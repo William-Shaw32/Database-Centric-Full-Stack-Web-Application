@@ -12,7 +12,8 @@ Jeremy Jauffred (40150046)
 ?>
 
 <?php
-# This page allows authors to edit their publications (e.g., to fix errors mentioned in comments)
+# This page allows authors to submit updates to their publications
+# Updates are reviewed by a moderator before being applied
 session_start(); 
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
@@ -44,6 +45,21 @@ if (!$publication) {
 if ($_SESSION['member_id'] != $publication['author_id']) {
     die("You can only edit your own publications.");
 }
+
+# Check if publication is approved
+if ($publication['moderation_status'] !== 'approved') {
+    die("You can only edit approved publications. Please wait for your publication to be approved first.");
+}
+
+# Get any pending updates for this publication
+$pending_updates = [];
+try {
+    $stmt = $pdo->prepare("SELECT * FROM publication_updates WHERE pub_id = ? AND moderation_status = 'pending'");
+    $stmt->execute([$pub_id]);
+    $pending_updates = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    $pending_updates = [];
+}
 ?>
 
 <!DOCTYPE html>
@@ -55,8 +71,15 @@ if ($_SESSION['member_id'] != $publication['author_id']) {
 
 <body>
 <h1>Edit Publication</h1>
-<p>Make changes to your publication below. This is useful for fixing errors mentioned in comments.</p>
+<p>Submit changes to your publication. Your update will be reviewed by a moderator before being applied.</p>
+<p><em>This is useful for fixing errors mentioned in comments.</em></p>
 <br>
+
+<?php if (!empty($pending_updates)): ?>
+<div style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 10px; margin-bottom: 20px;">
+    <strong>Notice:</strong> You already have <?php echo count($pending_updates); ?> pending update(s) for this publication awaiting moderation.
+</div>
+<?php endif; ?>
 
 <form action="../../backend/handlers/handle_edit_pub.php" method="post">
     <input type="hidden" name="pub_id" value="<?php echo $pub_id; ?>">
@@ -70,9 +93,17 @@ if ($_SESSION['member_id'] != $publication['author_id']) {
     <label for="content">Content: *</label><br>
     <textarea id="content" name="content" required style="width: 600px; height: 300px;"><?php echo htmlspecialchars($publication['content']); ?></textarea><br><br>
     
-    <input type="submit" value="Save Changes">
+    <label for="update_reason">Reason for Update:</label><br>
+    <textarea id="update_reason" name="update_reason" placeholder="e.g., Fixing typos mentioned in comments, Correcting factual errors, etc." style="width: 600px; height: 80px;"></textarea><br>
+    <small>Providing a reason helps moderators understand your changes.</small><br><br>
+    
+    <input type="submit" value="Submit Update for Review">
 </form>
 <br>
+
+<p><strong>Note:</strong> Your update will be reviewed by a moderator. If approved, it will replace the current version of your publication.</p>
+
+<hr>
 
 <a href="view_pub_page.php?pub_id=<?php echo $pub_id; ?>">Cancel and Return to Publication</a><br><br>
 <a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">Return to My Author Page</a><br><br>

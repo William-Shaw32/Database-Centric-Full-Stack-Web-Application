@@ -37,52 +37,80 @@ if (!$author) {
     die("Author not found.");
 }
 
-# Check if this is an author
-if ($author['role'] !== 'author') {
-    die("This member is not an author.");
+# Check if author has ORCID (required to be able to post)
+if (empty($author['orcid_id'])) {
+    die("This member does not have an ORCID and cannot be an author.");
 }
 
-# Get author's publications with download counts and donations
+# Check if current user is the author (for edit permissions and seeing pending items)
+$is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_id;
+
+# Get author's APPROVED publications with download counts and donations
 $publications = [];
 try {
     $pubs_query = $pdo->prepare("
-        SELECT p.pub_id, p.title, p.topic, p.upload_time,
+        SELECT p.pub_id, p.title, p.topic, p.upload_time, p.moderation_status,
                (SELECT COUNT(*) FROM download_Rel d WHERE d.pub_id = p.pub_id) AS download_count,
                (SELECT COALESCE(SUM(amount), 0) FROM donations dn WHERE dn.pub_id = p.pub_id) AS total_donations,
                (SELECT COUNT(*) FROM comments c WHERE c.pub_id = p.pub_id AND c.is_author_response = 0) AS comment_count
         FROM publications p
-        WHERE p.author_id = ?
+        WHERE p.author_id = ? AND p.moderation_status = 'approved'
         ORDER BY p.upload_time DESC
     ");
     $pubs_query->execute([$member_id]);
     $publications = $pubs_query->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    # Fallback query without derived_from_pub_id
+    $publications = [];
+}
+
+# Get pending publications (only for owner)
+$pending_publications = [];
+if ($is_owner) {
     try {
-        $pubs_query = $pdo->prepare("
-            SELECT p.pub_id, p.title, p.topic, p.upload_time,
-                   0 AS download_count,
-                   0 AS total_donations,
-                   0 AS comment_count
+        $pending_query = $pdo->prepare("
+            SELECT p.pub_id, p.title, p.topic, p.upload_time, p.moderation_status
             FROM publications p
-            WHERE p.author_id = ?
+            WHERE p.author_id = ? AND p.moderation_status = 'pending'
             ORDER BY p.upload_time DESC
         ");
-        $pubs_query->execute([$member_id]);
-        $publications = $pubs_query->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e2) {
-        $publications = [];
+        $pending_query->execute([$member_id]);
+        $pending_publications = $pending_query->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $pending_publications = [];
     }
 }
 
-# Get total downloads for all author's publications
+# Get rejected publications (only for owner)
+$rejected_publications = [];
+if ($is_owner) {
+    try {
+        $rejected_query = $pdo->prepare("
+            SELECT p.pub_id, p.title, p.topic, p.upload_time, p.rejection_reason
+            FROM publications p
+            WHERE p.author_id = ? AND p.moderation_status = 'rejected'
+            ORDER BY p.upload_time DESC
+        ");
+        $rejected_query->execute([$member_id]);
+        $rejected_publications = $rejected_query->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $rejected_publications = [];
+    }
+}
+
+# Get pending updates (only for owner)
+$pending_updates = [];
+if ($is_owner) {
+    $pending_updates = get_author_pending_updates($pdo, $member_id);
+}
+
+# Get total downloads for all author's APPROVED publications
 $total_downloads = 0;
 try {
     $total_downloads_query = $pdo->prepare("
         SELECT COUNT(*) AS total_downloads
         FROM download_Rel d
         INNER JOIN publications p ON d.pub_id = p.pub_id
-        WHERE p.author_id = ?
+        WHERE p.author_id = ? AND p.moderation_status = 'approved'
     ");
     $total_downloads_query->execute([$member_id]);
     $total_downloads = $total_downloads_query->fetch(PDO::FETCH_ASSOC)['total_downloads'];
@@ -90,23 +118,20 @@ try {
     $total_downloads = 0;
 }
 
-# Get total donations for all author's publications
+# Get total donations for all author's APPROVED publications
 $total_donations = 0;
 try {
     $total_donations_query = $pdo->prepare("
         SELECT COALESCE(SUM(dn.amount), 0) AS total_donations
         FROM donations dn
         INNER JOIN publications p ON dn.pub_id = p.pub_id
-        WHERE p.author_id = ?
+        WHERE p.author_id = ? AND p.moderation_status = 'approved'
     ");
     $total_donations_query->execute([$member_id]);
     $total_donations = $total_donations_query->fetch(PDO::FETCH_ASSOC)['total_donations'];
 } catch (PDOException $e) {
     $total_donations = 0;
 }
-
-# Check if current user is the author (for edit permissions)
-$is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_id;
 ?>
 
 <!DOCTYPE html>
@@ -114,6 +139,38 @@ $is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_i
 <head>
     <title><?php echo htmlspecialchars($author['pseudonym']); ?> - Author Page - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 2px 8px;
+            border-radius: 3px;
+        }
+        .status-rejected {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 2px 8px;
+            border-radius: 3px;
+        }
+        .status-approved {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 2px 8px;
+            border-radius: 3px;
+        }
+        .pending-section {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .rejected-section {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 15px;
+            margin: 20px 0;
+        }
+    </style>
 </head>
 
 <body>
@@ -126,7 +183,7 @@ $is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_i
         <td><?php echo htmlspecialchars($author['orcid_id'] ?? 'Not provided'); ?></td>
     </tr>
     <tr>
-        <td><strong>Total Publications:</strong></td>
+        <td><strong>Total Published Works:</strong></td>
         <td><?php echo count($publications); ?></td>
     </tr>
     <tr>
@@ -141,9 +198,78 @@ $is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_i
 
 <hr>
 
-<h2>Publications Index</h2>
+<?php if ($is_owner && !empty($pending_publications)): ?>
+<div class="pending-section">
+    <h2>⏳ Pending Publications (<?php echo count($pending_publications); ?>)</h2>
+    <p>These publications are awaiting moderator approval.</p>
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Title</th>
+            <th>Topic</th>
+            <th>Submitted</th>
+            <th>Status</th>
+        </tr>
+        <?php foreach ($pending_publications as $pub): ?>
+            <tr>
+                <td><?php echo htmlspecialchars($pub['title']); ?></td>
+                <td><?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></td>
+                <td><?php echo htmlspecialchars($pub['upload_time']); ?></td>
+                <td><span class="status-pending">Pending Review</span></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
+</div>
+<?php endif; ?>
+
+<?php if ($is_owner && !empty($rejected_publications)): ?>
+<div class="rejected-section">
+    <h2>❌ Rejected Publications (<?php echo count($rejected_publications); ?>)</h2>
+    <p>These publications were rejected by moderators.</p>
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Title</th>
+            <th>Topic</th>
+            <th>Submitted</th>
+            <th>Rejection Reason</th>
+        </tr>
+        <?php foreach ($rejected_publications as $pub): ?>
+            <tr>
+                <td><?php echo htmlspecialchars($pub['title']); ?></td>
+                <td><?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></td>
+                <td><?php echo htmlspecialchars($pub['upload_time']); ?></td>
+                <td><?php echo htmlspecialchars($pub['rejection_reason'] ?? 'No reason provided'); ?></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
+</div>
+<?php endif; ?>
+
+<?php if ($is_owner && !empty($pending_updates)): ?>
+<div class="pending-section">
+    <h2>⏳ Pending Updates (<?php echo count($pending_updates); ?>)</h2>
+    <p>These updates are awaiting moderator approval.</p>
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Original Title</th>
+            <th>New Title</th>
+            <th>Submitted</th>
+            <th>Status</th>
+        </tr>
+        <?php foreach ($pending_updates as $update): ?>
+            <tr>
+                <td><?php echo htmlspecialchars($update['original_title']); ?></td>
+                <td><?php echo htmlspecialchars($update['new_title']); ?></td>
+                <td><?php echo htmlspecialchars($update['submitted_at']); ?></td>
+                <td><span class="status-pending">Pending Review</span></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
+</div>
+<?php endif; ?>
+
+<h2>Published Works</h2>
 <?php if (empty($publications)): ?>
-    <p>This author has no publications yet.</p>
+    <p>No published works yet.</p>
 <?php else: ?>
     <table border="1" cellpadding="5">
         <tr>

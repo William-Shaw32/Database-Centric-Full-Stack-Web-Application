@@ -45,6 +45,11 @@ if (!$publication) {
 # Check if current user is the author
 $is_author = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $publication['author_id'];
 
+# Only show publication if approved OR if current user is the author
+if ($publication['moderation_status'] !== 'approved' && !$is_author) {
+    die("This publication is not available.");
+}
+
 # Check if current user has downloaded this publication (required to comment)
 $has_downloaded = false;
 if (isset($_SESSION['member_id'])) {
@@ -96,6 +101,18 @@ foreach ($replies as $reply) {
         $comment_threads[$reply['parent_comment_id']]['replies'][] = $reply;
     }
 }
+
+# Check for pending updates
+$pending_updates = [];
+if ($is_author) {
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM publication_updates WHERE pub_id = ? AND moderation_status = 'pending'");
+        $stmt->execute([$pub_id]);
+        $pending_updates = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $pending_updates = [];
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -103,10 +120,38 @@ foreach ($replies as $reply) {
 <head>
     <title><?php echo htmlspecialchars($publication['title']); ?> - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+        .pending-notice {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            margin: 10px 0;
+        }
+    </style>
 </head>
 
 <body>
 <h1><?php echo htmlspecialchars($publication['title']); ?></h1>
+
+<?php if ($publication['moderation_status'] !== 'approved'): ?>
+<div class="status-pending">
+    ⏳ This publication is pending moderation
+</div>
+<?php endif; ?>
+
+<?php if ($is_author && !empty($pending_updates)): ?>
+<div class="pending-notice">
+    <strong>ℹ️ You have <?php echo count($pending_updates); ?> pending update(s) for this publication.</strong>
+</div>
+<?php endif; ?>
 
 <table border="0" cellpadding="5">
     <tr>
@@ -144,11 +189,13 @@ foreach ($replies as $reply) {
 <!-- Actions Section -->
 <h2>Actions</h2>
 <?php if (isset($_SESSION['member_id'])): ?>
-    <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a></p>
-    <p><a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Donate to this publication</a></p>
+    <?php if ($publication['moderation_status'] === 'approved'): ?>
+        <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a></p>
+        <p><a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Donate to this publication</a></p>
+    <?php endif; ?>
 
-    <?php if ($is_author): ?>
-        <p><a href="edit_pub_page.php?pub_id=<?php echo $pub_id; ?>">Edit this publication</a></p>
+    <?php if ($is_author && $publication['moderation_status'] === 'approved'): ?>
+        <p><a href="edit_pub_page.php?pub_id=<?php echo $pub_id; ?>">Submit Update for this publication</a></p>
     <?php endif; ?>
 <?php else: ?>
     <p><a href="login_page.php">Log in</a> to download this publication or leave comments.</p>
@@ -156,7 +203,8 @@ foreach ($replies as $reply) {
 
 <hr>
 
-<!-- Comments Section -->
+<!-- Comments Section (only for approved publications) -->
+<?php if ($publication['moderation_status'] === 'approved'): ?>
 <h2>Comments</h2>
 
 <?php if ($has_downloaded && !$is_author): ?>
@@ -207,6 +255,7 @@ foreach ($replies as $reply) {
             <?php endif; ?>
         </div>
     <?php endforeach; ?>
+<?php endif; ?>
 <?php endif; ?>
 
 <hr>

@@ -40,11 +40,13 @@ function ensure_tables_exist($pdo) {
             organization VARCHAR(255) NOT NULL,
             address TEXT NOT NULL,
             recovery_email VARCHAR(255) UNIQUE NOT NULL,
-            role ENUM('member','author') NOT NULL DEFAULT 'member',
+            role ENUM('member','author','moderator','administrator') NOT NULL DEFAULT 'member',
             inviter_member_id INT NULL,
             matrix_code TEXT,
             matrix_expires_at DATETIME,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            warning_count INT NOT NULL DEFAULT 0,
+            last_warning_at DATETIME NULL,
             FOREIGN KEY (inviter_member_id) REFERENCES members(member_id)
         );
 
@@ -57,7 +59,49 @@ function ensure_tables_exist($pdo) {
             topic VARCHAR(255),
             content TEXT NOT NULL,
             upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (author_id) REFERENCES members(member_id)
+            derived_from_pub_id INT NULL,
+            moderation_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+            moderated_by INT NULL,
+            moderated_at DATETIME NULL,
+            rejection_reason TEXT NULL,
+            FOREIGN KEY (author_id) REFERENCES members(member_id),
+            FOREIGN KEY (derived_from_pub_id) REFERENCES publications(pub_id),
+            FOREIGN KEY (moderated_by) REFERENCES members(member_id)
+        );
+
+        -- Publication Update Requests
+        CREATE TABLE IF NOT EXISTS publication_updates
+        (
+            update_id INT AUTO_INCREMENT PRIMARY KEY,
+            pub_id INT NOT NULL,
+            author_id INT NOT NULL,
+            new_title VARCHAR(255) NOT NULL,
+            new_topic VARCHAR(255),
+            new_content TEXT NOT NULL,
+            update_reason TEXT,
+            submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            moderation_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+            moderated_by INT NULL,
+            moderated_at DATETIME NULL,
+            rejection_reason TEXT NULL,
+            FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+            FOREIGN KEY (author_id) REFERENCES members(member_id),
+            FOREIGN KEY (moderated_by) REFERENCES members(member_id)
+        );
+
+        -- Content Warnings
+        CREATE TABLE IF NOT EXISTS content_warnings
+        (
+            warning_id INT AUTO_INCREMENT PRIMARY KEY,
+            member_id INT NOT NULL,
+            content_type ENUM('publication', 'update', 'comment') NOT NULL,
+            content_id INT NOT NULL,
+            reason TEXT NOT NULL,
+            issued_by INT NOT NULL,
+            issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            acknowledged BOOLEAN NOT NULL DEFAULT 0,
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            FOREIGN KEY (issued_by) REFERENCES members(member_id)
         );
 
         -- Download Relation
@@ -161,9 +205,14 @@ $recovery_email = trim($_POST['recovery_email'] ?? '');
 $role = $_POST['role'] ?? 'member';
 $inviter_member_id = $is_first_user ? null : $_SESSION['inviter_member_id'];
 
-# Validate role
-if ($role !== 'member' && $role !== 'author') {
-    $role = 'member';
+# First user is always administrator
+if ($is_first_user) {
+    $role = 'administrator';
+} else {
+    # Validate role for non-first users
+    if ($role !== 'member' && $role !== 'author') {
+        $role = 'member';
+    }
 }
 
 # Extra null check for required fields
@@ -174,7 +223,8 @@ if ($email_address === '' || $password === null || $pseudonym === '' ||
     exit;
 }
 
-# Check ORCID requirement for authors
+# Check ORCID requirement for authors (but not for administrators/moderators who want to just browse)
+# Note: Administrator doesn't need ORCID unless they want to post
 if ($role === 'author' && $orcid_id === '') {
     $_SESSION['error_message'] = "ORCID ID is required for authors";
     header("Location: ../../frontend/php_pages/create_account_page.php");
@@ -218,7 +268,7 @@ $password_hash = password_hash($password, PASSWORD_DEFAULT);
 $matrix_code = generate_matrix_code();
 $matrix_expires_at = get_matrix_expiry();
 
-# Set ORCID to null if empty (for members)
+# Set ORCID to null if empty
 if ($orcid_id === '') {
     $orcid_id = null;
 }
@@ -246,7 +296,11 @@ if ($result) {
     unset($_SESSION['inviter_pseudonym']);
     
     # Store success message with matrix info
-    $_SESSION['success_message'] = "Account created successfully!";
+    if ($is_first_user) {
+        $_SESSION['success_message'] = "Administrator account created successfully!";
+    } else {
+        $_SESSION['success_message'] = "Account created successfully!";
+    }
     $_SESSION['new_matrix_code'] = $matrix_code;
     $_SESSION['new_matrix_expires'] = $matrix_expires_at;
     
