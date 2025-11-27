@@ -1,16 +1,38 @@
 <?php
+/*
+Comp 353: Databases 
+Section F 
+Bipin C. Desai 
+Final Project
+Group 14 
+William Shaw (40251876) 
+William Picard (40190199) 
+Jeremy Jauffred (40150046) 
+*/
+?>
+
+<?php
 session_start();
 
 include __DIR__ . '/../db_config/db.php'; # Database connection
 require_once "../helpers/query_functions.php"; # Query functions
 
 if (!isset($_SESSION["member_id"])) {
-    header("Location: ../php_pages/login_page.php?error=not_logged_in");
+    header("Location: ../../frontend/php_pages/login_page.php?error=not_logged_in");
+    exit();
+}
+
+# Check if user is an author
+if ($_SESSION['role'] !== 'author') {
+    $_SESSION['error_message'] = "Only authors can upload publications.";
+    header("Location: ../../frontend/php_pages/home_page.php");
     exit();
 }
 
 if (!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
     $_SESSION['error_message'] = "Need ORCID to upload publication.";
+    header("Location: ../../frontend/php_pages/pub_upload_page.php");
+    exit();
 }
 
 $author_id = $_SESSION["member_id"];
@@ -18,11 +40,14 @@ $title = trim($_POST["title"]);
 $topic = trim($_POST["topic"]);
 $content = trim($_POST["content"]);
 
-create_publication($pdo, $author_id, $title, $topic, $content);
+$result = create_publication($pdo, $author_id, $title, $topic, $content);
 
-# Sets success boolean flash
-$_SESSION['success_message'] = "Publication uploaded successfully";
-# Redirects back to frontend page
-header("Location: ../../frontend/php_pages/pub_upload_page.php");
+if ($result) {
+    $_SESSION['success_message'] = "Publication uploaded successfully";
+    header("Location: ../../frontend/php_pages/pub_upload_page.php");
+} else {
+    $_SESSION['error_message'] = "Error uploading publication. Please try again.";
+    header("Location: ../../frontend/php_pages/pub_upload_page.php");
+}
 exit;
 ?>

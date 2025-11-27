@@ -19,15 +19,167 @@ session_start();
 require_once "../db_config/db.php"; # Database connection
 require_once "../helpers/query_functions.php"; # Query functions
 
-# Receives POST data
-$email_address = $_POST['email_address'] ?? null;
-$password = $_POST['password'] ?? null;
-$pseudonym = $_POST['pseudonym'] ?? null;
-$orcid_id = $_POST['orcid_id'] ?? null;
+# Function to create tables if they don't exist
+function ensure_tables_exist($pdo) {
+    # Check if members table exists
+    try {
+        $pdo->query("SELECT 1 FROM members LIMIT 1");
+        return true; # Tables exist
+    } catch (PDOException $e) {
+        # Tables don't exist, create them
+        $schema = "
+        -- Member Entity
+        CREATE TABLE IF NOT EXISTS members
+        (
+            member_id INT AUTO_INCREMENT PRIMARY KEY,
+            pseudonym VARCHAR(255) UNIQUE NOT NULL,
+            email_address VARCHAR(255) UNIQUE NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            orcid_id VARCHAR(255),
+            full_name VARCHAR(255) NOT NULL,
+            organization VARCHAR(255) NOT NULL,
+            address TEXT NOT NULL,
+            recovery_email VARCHAR(255) UNIQUE NOT NULL,
+            role ENUM('member','author') NOT NULL DEFAULT 'member',
+            inviter_member_id INT NULL,
+            matrix_code TEXT,
+            matrix_expires_at DATETIME,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (inviter_member_id) REFERENCES members(member_id)
+        );
 
-# Extra null check
-if ($email_address === null || $password === null || $pseudonym === null)
-    die("Missing required field");
+        -- Publication Entity
+        CREATE TABLE IF NOT EXISTS publications
+        (
+            pub_id INT AUTO_INCREMENT PRIMARY KEY,
+            author_id INT NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            topic VARCHAR(255),
+            content TEXT NOT NULL,
+            upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (author_id) REFERENCES members(member_id)
+        );
+
+        -- Download Relation
+        CREATE TABLE IF NOT EXISTS download_Rel
+        (
+            download_id INT AUTO_INCREMENT PRIMARY KEY,
+            member_id INT NOT NULL,
+            pub_id INT NOT NULL,
+            download_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            FOREIGN KEY (pub_id) REFERENCES publications(pub_id)
+        );
+
+        -- Donations Relation
+        CREATE TABLE IF NOT EXISTS donations
+        (
+            donation_id INT AUTO_INCREMENT PRIMARY KEY,
+            member_id INT NOT NULL,
+            pub_id INT NOT NULL,
+            amount DECIMAL(10, 2) NOT NULL,
+            donation_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            FOREIGN KEY (pub_id) REFERENCES publications(pub_id)
+        );
+
+        -- Committees Entity
+        CREATE TABLE IF NOT EXISTS committees
+        (
+            committee_id INT AUTO_INCREMENT PRIMARY KEY,
+            committee_name VARCHAR(255) UNIQUE NOT NULL,
+            description TEXT NOT NULL
+        );
+
+        -- Committee_members Relation
+        CREATE TABLE IF NOT EXISTS committee_members
+        (
+            member_id INT AUTO_INCREMENT PRIMARY KEY,
+            committee_id INT NOT NULL,
+            join_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+            FOREIGN KEY (member_id) REFERENCES members(member_id)
+        );
+
+        -- Charities Entity
+        CREATE TABLE IF NOT EXISTS charities
+        (
+            charity_id INT AUTO_INCREMENT PRIMARY KEY,
+            charity_name VARCHAR(255) UNIQUE NOT NULL,
+            description TEXT NOT NULL
+        );
+
+        -- Comments Entity
+        CREATE TABLE IF NOT EXISTS comments
+        (
+            comment_id INT AUTO_INCREMENT PRIMARY KEY,
+            pub_id INT NOT NULL,
+            member_id INT NOT NULL,
+            comment_text TEXT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            is_author_response BOOLEAN NOT NULL DEFAULT 0,
+            parent_comment_id INT NULL,
+            FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            FOREIGN KEY (parent_comment_id) REFERENCES comments(comment_id)
+        );
+        ";
+        
+        # Execute each statement separately
+        $statements = array_filter(array_map('trim', explode(';', $schema)));
+        foreach ($statements as $statement) {
+            if (!empty($statement)) {
+                $pdo->exec($statement);
+            }
+        }
+        return true;
+    }
+}
+
+# Ensure tables exist before proceeding
+ensure_tables_exist($pdo);
+
+# Check if user came through invitation process
+if (!isset($_SESSION['inviter_member_id']) && !isset($_SESSION['inviter_pseudonym'])) {
+    $_SESSION['error_message'] = "Invalid registration process. Please start from invitation.";
+    header("Location: ../../frontend/php_pages/invitation_page.php");
+    exit;
+}
+
+# Check if this is the first user
+$is_first_user = ($_SESSION['inviter_pseudonym'] ?? '') === 'FIRST_USER';
+
+# Receives POST data
+$email_address = trim($_POST['email_address'] ?? '');
+$password = $_POST['password'] ?? null;
+$pseudonym = trim($_POST['pseudonym'] ?? '');
+$orcid_id = trim($_POST['orcid_id'] ?? '');
+$full_name = trim($_POST['full_name'] ?? '');
+$organization = trim($_POST['organization'] ?? '');
+$address = trim($_POST['address'] ?? '');
+$recovery_email = trim($_POST['recovery_email'] ?? '');
+$role = $_POST['role'] ?? 'member';
+$inviter_member_id = $is_first_user ? null : $_SESSION['inviter_member_id'];
+
+# Validate role
+if ($role !== 'member' && $role !== 'author') {
+    $role = 'member';
+}
+
+# Extra null check for required fields
+if ($email_address === '' || $password === null || $pseudonym === '' || 
+    $full_name === '' || $organization === '' || $address === '' || $recovery_email === '') {
+    $_SESSION['error_message'] = "Missing required field";
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;
+}
+
+# Check ORCID requirement for authors
+if ($role === 'author' && $orcid_id === '') {
+    $_SESSION['error_message'] = "ORCID ID is required for authors";
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;
+}
 
 # Checks for repeat email
 $select_stmt = $pdo->prepare("SELECT 1 FROM members WHERE email_address = ?");
@@ -49,15 +201,61 @@ if($select_stmt->fetch() !== false)
     exit;   
 }
 
+# Checks for repeat recovery email
+$select_stmt = $pdo->prepare("SELECT 1 FROM members WHERE recovery_email = ?");
+$select_stmt->execute([$recovery_email]);
+if($select_stmt->fetch() !== false)
+{
+    $_SESSION['error_message'] = "Recovery email already in use";
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;   
+}
+
 # Hashes password
 $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
-# Inserts attributes
-create_member($pdo, $pseudonym, $email_address, $password_hash, $orcid_id);
+# Generate verification matrix
+$matrix_code = generate_matrix_code();
+$matrix_expires_at = get_matrix_expiry();
 
-# Sets success boolean flash
-$_SESSION['success_message'] = "Account created successfully";
-# Redirects back to frontend page
-header("Location: ../../frontend/php_pages/create_account_page.php");
-exit;
+# Set ORCID to null if empty (for members)
+if ($orcid_id === '') {
+    $orcid_id = null;
+}
+
+# Inserts attributes
+$result = create_member(
+    $pdo, 
+    $pseudonym, 
+    $email_address, 
+    $password_hash, 
+    $orcid_id,
+    $full_name,
+    $organization,
+    $address,
+    $recovery_email,
+    $role,
+    $inviter_member_id,
+    $matrix_code,
+    $matrix_expires_at
+);
+
+if ($result) {
+    # Clear invitation session data
+    unset($_SESSION['inviter_member_id']);
+    unset($_SESSION['inviter_pseudonym']);
+    
+    # Store success message with matrix info
+    $_SESSION['success_message'] = "Account created successfully!";
+    $_SESSION['new_matrix_code'] = $matrix_code;
+    $_SESSION['new_matrix_expires'] = $matrix_expires_at;
+    
+    # Redirects to matrix display page
+    header("Location: ../../frontend/php_pages/matrix_display_page.php");
+    exit;
+} else {
+    $_SESSION['error_message'] = "Error creating account. Please try again.";
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;
+}
 ?>

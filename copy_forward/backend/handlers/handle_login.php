@@ -17,6 +17,7 @@ Jeremy Jauffred (40150046)
 
 session_start(); 
 require_once "../db_config/db.php"; # Database connection
+require_once "../helpers/query_functions.php"; # Query functions
 
 # Receives POST data
 $email_address = $_POST['email_address'] ?? null;
@@ -50,10 +51,36 @@ if(password_verify($password, $password_in_database) === false)
     exit;
 }
 
+# Check if matrix needs renewal
+$matrix_expires_at = $row['matrix_expires_at'];
+$needs_matrix_renewal = is_matrix_expired($matrix_expires_at);
+
+if ($needs_matrix_renewal) {
+    # Generate new matrix
+    $new_matrix = generate_matrix_code();
+    $new_expiry = get_matrix_expiry();
+    
+    # Update in database
+    update_member_matrix($pdo, $row['member_id'], $new_matrix, $new_expiry);
+    
+    # Store for display
+    $_SESSION['matrix_renewed'] = true;
+    $_SESSION['new_matrix_code'] = $new_matrix;
+    $_SESSION['new_matrix_expires'] = $new_expiry;
+}
+
 # Sets user session data
 $_SESSION['member_id'] = $row['member_id'];
 $_SESSION['pseudonym'] = $row['pseudonym'];
 $_SESSION['orcid_id'] = $row['orcid_id'];
+$_SESSION['role'] = $row['role'];
+$_SESSION['full_name'] = $row['full_name'];
+
+# Check if matrix was renewed
+if ($needs_matrix_renewal) {
+    header("Location: ../../frontend/php_pages/matrix_renewal_page.php");
+    exit;
+}
 
 # Goes to home page
 header("Location: ../../frontend/php_pages/home_page.php");

@@ -43,11 +43,12 @@ if ($author_pseudonym !== '')
 }
 
 // Builds the base query
-$query = "SELECT p.*, COALESCE(download_summary.download_count, 0) AS download_count 
+$query = "SELECT p.*, m.pseudonym, COALESCE(download_summary.download_count, 0) AS download_count 
 FROM publications p 
+LEFT JOIN members m ON p.author_id = m.member_id
 LEFT JOIN (
     SELECT pub_id, COUNT(*) AS download_count 
-    FROM download_rel 
+    FROM download_Rel 
     GROUP BY pub_id
 ) AS download_summary 
 ON p.pub_id = download_summary.pub_id
@@ -91,4 +92,4 @@ if(empty($filtered_pubs))
 
 require_once "../../frontend/php_pages/pub_search_results_page.php";
 
-?>  
+?>

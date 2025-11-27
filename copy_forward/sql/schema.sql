@@ -17,10 +17,25 @@ CREATE TABLE members
 (
     member_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
     pseudonym VARCHAR(255) UNIQUE NOT NULL,       -- Anonymous Pseudonym
-    email_address VARCHAR(255) UNIQUE NOT NULL,   -- Email adress
+    email_address VARCHAR(255) UNIQUE NOT NULL,   -- Primary email
     password_hash VARCHAR(255) NOT NULL,          -- Password hashed by PHP
-    orcid_id VARCHAR(255)                         -- Orcid or author id, nullable
+    orcid_id VARCHAR(255),                        -- ORCID iD for authors, nullable for members
+
+    full_name VARCHAR(255) NOT NULL,              -- Real name
+    organization VARCHAR(255) NOT NULL,           -- Organization
+    address TEXT NOT NULL,                        -- Postal address
+    recovery_email VARCHAR(255) UNIQUE NOT NULL,         -- Recovery email address
+
+    role ENUM('member','author') NOT NULL DEFAULT 'member', -- Type of account
+
+    inviter_member_id INT NULL,                   -- The member who introduced this user
+    matrix_code TEXT,                             -- Verification matrix (e.g. 5x5 characters)
+    matrix_expires_at DATETIME,                   -- Expiry date/time of current matrix
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Account creation timestamp
+
+    FOREIGN KEY (inviter_member_id) REFERENCES members(member_id)
 );
+
 
 -- Publication Entity
 CREATE TABLE publications
@@ -31,7 +46,9 @@ CREATE TABLE publications
     topic VARCHAR(255),                                         -- Topic, nullable
     content TEXT NOT NULL,                                     -- Text content from text file
     upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Upload timestamp
-    FOREIGN KEY (author_id) REFERENCES members(member_id)      -- Foreign key constraint
+    derived_from_pub_id INT NULL,                              -- If this is a derived work, reference to original
+    FOREIGN KEY (author_id) REFERENCES members(member_id),     -- Foreign key constraint
+    FOREIGN KEY (derived_from_pub_id) REFERENCES publications(pub_id) -- Reference to parent publication
 );
 
 -- Download Relation
@@ -98,4 +115,3 @@ CREATE TABLE Comments
     FOREIGN KEY (member_id) REFERENCES members(member_id), -- linking comment to the member who post it
     FOREIGN KEY (parent_comment_id) REFERENCES comments(comment_id) -- allows sys. to identify which comment this one is replying to
 );
-

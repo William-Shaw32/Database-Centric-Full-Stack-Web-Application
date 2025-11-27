@@ -15,10 +15,19 @@ Jeremy Jauffred (40150046)
 # This is the frontend php file for the create account page
 
 session_start();
-$success_message = $_SESSION['success_message'] ?? null; # Gets successful account creation messsage if it exists
-$error_message = $_SESSION['error_message'] ?? null; # Gets an error message if it exists
-unset($_SESSION['success_message']); # Unsets the success message
-unset($_SESSION['error_message']); # Unsets the error message
+
+# Check if user came through invitation process
+if (!isset($_SESSION['inviter_member_id']) && !isset($_SESSION['inviter_pseudonym'])) {
+    header("Location: invitation_page.php");
+    exit;
+}
+
+$success_message = $_SESSION['success_message'] ?? null;
+$error_message = $_SESSION['error_message'] ?? null;
+$inviter_pseudonym = $_SESSION['inviter_pseudonym'] ?? '';
+$is_first_user = ($inviter_pseudonym === 'FIRST_USER');
+unset($_SESSION['success_message']);
+unset($_SESSION['error_message']);
 ?>
 
 <!DOCTYPE html>
@@ -29,42 +38,106 @@ unset($_SESSION['error_message']); # Unsets the error message
 </head>
 
 <body>
-<h1>Create New Account</h1><br><br>
-<!-- Form to create new account -->
-<form method="POST" action="../../backend/handlers/handle_account_creation.php" onsubmit="return CheckPassword()"> 
-    <label>Email Address: *</label><br><br>
+<h1>Create New Account</h1>
+<h2>Step 2: Account Information</h2>
+<?php if ($is_first_user): ?>
+<p style="color: green;"><strong>You are creating the first account (Administrator (that's for later))</strong></p>
+<?php else: ?>
+<p>You have been invited by: <strong><?php echo htmlspecialchars($inviter_pseudonym); ?></strong></p>
+<?php endif; ?>
+<br>
+
+<form method="POST" action="../../backend/handlers/handle_account_creation.php" onsubmit="return ValidateForm()"> 
+    
+    <h3>Account Type</h3>
+    <label>Select your role: *</label><br><br>
+    <input type="radio" name="role" id="role_member" value="member" checked>
+    <label for="role_member">Member (can browse and download publications)</label><br>
+    <input type="radio" name="role" id="role_author" value="author">
+    <label for="role_author">Author (can also upload publications - requires ORCID)</label><br><br>
+
+    <h3>Login Credentials</h3>
+    <label>Email Address: *</label><br>
     <input type="email" name="email_address" required><br><br>
-    <label>Password: *</label><br><br>
+    
+    <label>Password: *</label><br>
     <input type="password" name="password" id="password" required><br><br>
-    <label>Confirm Password: *</label><br><br>
+    
+    <label>Confirm Password: *</label><br>
     <input type="password" name="passwordConfirm" id="passwordConfirm" required><br><br>
-    <label>Pseudonym: *</label><br><br>
+    
+    <label>Pseudonym: *</label><br>
     <input type="text" name="pseudonym" required><br><br>
-    <label>Orcid ID:</label><br><br>
-    <input type="number" name="orcid_id"><br><br><br>
+
+    <h3>Personal Information</h3>
+    <label>Full Name: *</label><br>
+    <input type="text" name="full_name" required><br><br>
+    
+    <label>Organization: *</label><br>
+    <input type="text" name="organization" required><br><br>
+    
+    <label>Address: *</label><br>
+    <textarea name="address" rows="3" cols="40" required></textarea><br><br>
+    
+    <label>Recovery Email: *</label><br>
+    <input type="email" name="recovery_email" required><br><br>
+
+    <h3>Author Information (Required for Authors)</h3>
+    <label>ORCID ID:</label><br>
+    <input type="text" name="orcid_id" id="orcid_id" placeholder="e.g., 0000-0002-1234-5678">
+    <br>
+    <small>ORCID is required if you want to upload publications as an author.</small><br><br><br>
+    
     <button type="submit">Create Account</button>
-</form><br><br><br>
+</form>
+<br><br>
+
+<a href="invitation_page.php">Back to Invitation</a><br><br>
 <a href="login_page.php">Return to Login</a><br><br>
+
 <script> 
-    // Javascript to check if password matches password confirmaiton
-    function CheckPassword()
+    function ValidateForm()
     {
-        const password = document.getElementById("password").value
-        const passwordConfirm = document.getElementById("passwordConfirm").value
-        if (password != passwordConfirm)
+        const password = document.getElementById("password").value;
+        const passwordConfirm = document.getElementById("passwordConfirm").value;
+        const role = document.querySelector('input[name="role"]:checked').value;
+        const orcidId = document.getElementById("orcid_id").value.trim();
+        
+        // Check password match
+        if (password !== passwordConfirm)
         {
-             alert("Passwords do not match");
-             return false   
+            alert("Passwords do not match");
+            return false;
         }
+        
+        // Check ORCID for authors
+        if (role === "author" && orcidId === "")
+        {
+            alert("ORCID ID is required for authors");
+            return false;
+        }
+        
         return true;
-    }   
+    }
+    
+    // Show/hide ORCID requirement based on role selection
+    document.querySelectorAll('input[name="role"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            const orcidInput = document.getElementById("orcid_id");
+            if (this.value === 'author') {
+                orcidInput.required = true;
+            } else {
+                orcidInput.required = false;
+            }
+        });
+    });
 </script>
+
 <?php
-# Prints any messages if they exist
 if ($success_message !== null)
-    echo $success_message;
+    echo "<p style='color: green;'>" . htmlspecialchars($success_message) . "</p>";
 if ($error_message !== null)
-    echo $error_message;
+    echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 </body>
-</html> 
+</html>

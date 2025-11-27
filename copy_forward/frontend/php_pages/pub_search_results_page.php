@@ -46,8 +46,8 @@ $filtered_pubs = $filtered_pubs ?? [];  // In case page visited directly
         </tr>
         <?php foreach ($filtered_pubs as $item): ?>
             <tr>
-                <td><a href="view_pub_page.php?pub_id=<?php echo $item['pub_id']; ?>"><?php echo htmlspecialchars($item['title']); ?></a></td>
-                <td><?php echo htmlspecialchars($item['author_name'] ?? 'Unknown'); ?></td>
+                <td><a href="../../frontend/php_pages/view_pub_page.php?pub_id=<?php echo $item['pub_id']; ?>"><?php echo htmlspecialchars($item['title']); ?></a></td>
+                <td><?php echo htmlspecialchars($item['pseudonym'] ?? 'Unknown'); ?></td>
                 <td><?php echo htmlspecialchars($item['topic'] ?? 'N/A'); ?></td>
                 <td><?php echo htmlspecialchars($item['upload_time']); ?></td>
                 <td><?php echo $item['download_count']; ?></td>
