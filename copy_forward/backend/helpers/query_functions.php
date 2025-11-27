@@ -268,7 +268,7 @@ function get_author_pending_updates($pdo, $author_id) {
         SELECT pu.*, p.title AS original_title
         FROM publication_updates pu
         JOIN publications p ON pu.pub_id = p.pub_id
-        WHERE pu.author_id = ?
+        WHERE pu.author_id = ? AND pu.moderation_status = 'pending'
         ORDER BY pu.submitted_at DESC
     ");
     $stmt->execute([$author_id]);
