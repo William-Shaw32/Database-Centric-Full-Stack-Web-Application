@@ -13,14 +13,15 @@ Jeremy Jauffred (40150046)
 
 # This file sets the pdo (PHP Database Object) which is the database connection
 
-# Flag for running on ence server
-$using_encs_server = false;
+$host = $_SERVER['HTTP_HOST'] ?? '';
+
+$running_locally = strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false;
 
 # Picks the right configuration file
-if ($using_encs_server)
-    require_once __DIR__ . "/db_encs_server.php";
-else 
+if ($running_locally)
     require_once __DIR__ . "/db_local.php";
+else 
+    require_once __DIR__ . "/db_encs_server.php";
 
 # Tries to set database connection object
 try
