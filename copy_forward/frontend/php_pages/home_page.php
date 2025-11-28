@@ -183,9 +183,6 @@ if (isset($_SESSION['pseudonym'])) {
     <li><a href="search_pub_page.php">Search for Publications</a></li>
     <?php if (isset($_SESSION['member_id'])): ?>
         <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
-        <?php if ($download_info && $download_info['has_contributed']): ?>
-            <li><a href="donate_page.php">Make a Donation</a></li>
-        <?php endif; ?>
         <li><a href="warnings_page.php">My Warnings</a></li>
         <?php if ($role === 'moderator' || $role === 'administrator'): ?>
             <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?><span class="pending-badge"><?php echo $pending_count; ?></span><?php endif; ?></a></li>
@@ -195,6 +192,8 @@ if (isset($_SESSION['pseudonym'])) {
         <?php endif; ?>
         <li><a href="crud_page.php">CRUD Operations</a></li>
         <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
+    <?php else: ?>
+        <li><a href="login_page.php">Log In</a></li>
     <?php endif; ?>
 </ul>
 
