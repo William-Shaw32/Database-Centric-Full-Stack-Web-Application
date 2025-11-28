@@ -9,9 +9,7 @@ William Shaw (40251876)
 William Picard (40190199) 
 Jeremy Jauffred (40150046) 
 */
-?>
 
-<?php
 # This is the moderation page for moderators and administrators
 if (session_status() === PHP_SESSION_NONE) {
     session_start();

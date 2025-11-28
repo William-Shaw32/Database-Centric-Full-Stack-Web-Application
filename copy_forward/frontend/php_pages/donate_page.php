@@ -9,9 +9,7 @@ William Shaw (40251876)
 William Picard (40190199) 
 Jeremy Jauffred (40150046) 
 */
-?>
 
-<?php
 # This is the donation page where members can donate to publications
 # Donations are allocated between: children's charity (min 60%), CFP, and the author
 session_start(); 
