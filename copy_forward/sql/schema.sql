@@ -112,16 +112,51 @@ CREATE TABLE IF NOT EXISTS download_Rel
     FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
--- Donations Relation
+-- Charities Entity (Children's charities maintained by CFP) - Must be created before donations
+CREATE TABLE charities
+(
+    charity_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
+    charity_name VARCHAR(255) UNIQUE NOT NULL,      -- Charity name
+    description TEXT NOT NULL,                       -- Charity description
+    is_approved BOOLEAN NOT NULL DEFAULT 1,          -- Whether charity is approved by CFP
+    suggested_by INT NULL,                           -- Member who suggested this charity (NULL if CFP-maintained)
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (suggested_by) REFERENCES members(member_id)
+);
+
+-- Charity Suggestions (for members to suggest new charities)
+CREATE TABLE charity_suggestions
+(
+    suggestion_id INT AUTO_INCREMENT PRIMARY KEY,
+    charity_name VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    suggested_by INT NOT NULL,
+    suggested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+    reviewed_by INT NULL,
+    reviewed_at DATETIME NULL,
+    FOREIGN KEY (suggested_by) REFERENCES members(member_id),
+    FOREIGN KEY (reviewed_by) REFERENCES members(member_id)
+);
+
+-- Donations Relation (with allocation percentages)
 CREATE TABLE IF NOT EXISTS donations
 (
     donation_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key
     member_id INT NOT NULL,                                      -- Member who donated
     pub_id INT NOT NULL,                                         -- Publication that was donated to
-    amount DECIMAL(10, 2) NOT NULL,                              -- Donation amount
+    amount DECIMAL(10, 2) NOT NULL,                              -- Total donation amount
+    charity_id INT NOT NULL,                                     -- Children's charity receiving donation
+    charity_percent DECIMAL(5, 2) NOT NULL,                      -- Percent to charity (minimum 60%)
+    cfp_percent DECIMAL(5, 2) NOT NULL,                          -- Percent to CFP
+    author_percent DECIMAL(5, 2) NOT NULL,                       -- Percent to author
+    charity_amount DECIMAL(10, 2) NOT NULL,                      -- Calculated amount to charity
+    cfp_amount DECIMAL(10, 2) NOT NULL,                          -- Calculated amount to CFP
+    author_amount DECIMAL(10, 2) NOT NULL,                       -- Calculated amount to author
     donation_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Donation timestamp
     FOREIGN KEY (member_id) REFERENCES members(member_id),        -- Foreign key constraint
-    FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id),         -- Foreign key constraint
+    FOREIGN KEY (charity_id) REFERENCES charities(charity_id)    -- Foreign key constraint
 );
 
 -- Committees Entity
@@ -140,14 +175,6 @@ CREATE TABLE committee_members
     join_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- Join timestamp
     FOREIGN KEY (committee_id) REFERENCES committees(committee_id),  -- Foreign key constraint
     FOREIGN KEY (member_id) REFERENCES members(member_id)           -- Foreign key constraint
-);
-
--- Charities Entity
-CREATE TABLE charities
-(
-    charity_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
-    charity_name VARCHAR(255) UNIQUE NOT NULL,      -- Charity name
-    description TEXT NOT NULL                        -- Charity description
 );
 
 -- Comments Entity

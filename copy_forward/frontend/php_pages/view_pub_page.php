@@ -52,8 +52,10 @@ if ($publication['moderation_status'] !== 'approved' && !$is_author) {
 
 # Check if current user has downloaded this publication (required to comment)
 $has_downloaded = false;
+$download_info = null;
 if (isset($_SESSION['member_id'])) {
     $has_downloaded = has_member_downloaded($pdo, $_SESSION['member_id'], $pub_id);
+    $download_info = get_download_limit_info($pdo, $_SESSION['member_id']);
 }
 
 # Get download count
@@ -143,13 +145,13 @@ if ($is_author) {
 
 <?php if ($publication['moderation_status'] !== 'approved'): ?>
 <div class="status-pending">
-    ⏳ This publication is pending moderation
+    â³ This publication is pending moderation
 </div>
 <?php endif; ?>
 
 <?php if ($is_author && !empty($pending_updates)): ?>
 <div class="pending-notice">
-    <strong>ℹ️ You have <?php echo count($pending_updates); ?> pending update(s) for this publication.</strong>
+    <strong>â„¹ï¸ You have <?php echo count($pending_updates); ?> pending update(s) for this publication.</strong>
 </div>
 <?php endif; ?>
 
@@ -190,8 +192,31 @@ if ($is_author) {
 <h2>Actions</h2>
 <?php if (isset($_SESSION['member_id'])): ?>
     <?php if ($publication['moderation_status'] === 'approved'): ?>
-        <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a></p>
-        <p><a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Donate to this publication</a></p>
+        <?php if ($has_downloaded): ?>
+            <p style="color: green;">✓ You have downloaded this publication.</p>
+        <?php elseif ($download_info && $download_info['can_download']): ?>
+            <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a>
+            <?php if ($download_info['has_contributed']): ?>
+                <small>(Daily downloads: <?php echo $download_info['remaining']; ?> remaining)</small>
+            <?php else: ?>
+                <small>(Weekly downloads: <?php echo $download_info['remaining']; ?> remaining)</small>
+            <?php endif; ?>
+            </p>
+        <?php else: ?>
+            <p style="color: orange;">
+                <?php if ($download_info['has_contributed']): ?>
+                    ⚠ Daily download limit reached. Try again tomorrow.
+                <?php else: ?>
+                    ⚠ Weekly download limit reached. <a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Make a donation</a> to unlock daily downloads!
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
+        
+        <p><a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Donate to this publication</a>
+        <?php if (!$download_info['has_contributed']): ?>
+            <small style="color: #4CAF50;">(Unlock daily downloads!)</small>
+        <?php endif; ?>
+        </p>
     <?php endif; ?>
 
     <?php if ($is_author && $publication['moderation_status'] === 'approved'): ?>

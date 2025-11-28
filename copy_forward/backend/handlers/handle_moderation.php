@@ -115,6 +115,40 @@ switch ($action) {
             $_SESSION['error_message'] = "Error rejecting update.";
         }
         break;
+    
+    case 'approve_charity':
+        $suggestion_id = $_POST['suggestion_id'] ?? null;
+        
+        if ($suggestion_id === null) {
+            $_SESSION['error_message'] = "Invalid suggestion ID.";
+            break;
+        }
+        
+        $result = approve_charity_suggestion($pdo, $suggestion_id, $moderator_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Charity suggestion approved and added to the list.";
+        } else {
+            $_SESSION['error_message'] = "Error approving charity suggestion.";
+        }
+        break;
+    
+    case 'reject_charity':
+        $suggestion_id = $_POST['suggestion_id'] ?? null;
+        
+        if ($suggestion_id === null) {
+            $_SESSION['error_message'] = "Invalid suggestion ID.";
+            break;
+        }
+        
+        $result = reject_charity_suggestion($pdo, $suggestion_id, $moderator_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Charity suggestion rejected.";
+        } else {
+            $_SESSION['error_message'] = "Error rejecting charity suggestion.";
+        }
+        break;
         
     default:
         $_SESSION['error_message'] = "Invalid action.";

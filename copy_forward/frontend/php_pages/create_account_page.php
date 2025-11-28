@@ -26,8 +26,21 @@ $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 $inviter_pseudonym = $_SESSION['inviter_pseudonym'] ?? '';
 $is_first_user = ($inviter_pseudonym === 'FIRST_USER');
+
+# Get stored form data if available (to preserve fields on error)
+$form_data = $_SESSION['form_data'] ?? [];
+$saved_email = $form_data['email_address'] ?? '';
+$saved_pseudonym = $form_data['pseudonym'] ?? '';
+$saved_full_name = $form_data['full_name'] ?? '';
+$saved_organization = $form_data['organization'] ?? '';
+$saved_address = $form_data['address'] ?? '';
+$saved_recovery_email = $form_data['recovery_email'] ?? '';
+$saved_role = $form_data['role'] ?? 'member';
+$saved_orcid = $form_data['orcid_id'] ?? '';
+
 unset($_SESSION['success_message']);
 unset($_SESSION['error_message']);
+# Don't unset form_data here - it will be cleared on successful registration
 ?>
 
 <!DOCTYPE html>
@@ -58,9 +71,9 @@ unset($_SESSION['error_message']);
     <?php if (!$is_first_user): ?>
     <h3>Account Type</h3>
     <label>Select your role: *</label><br><br>
-    <input type="radio" name="role" id="role_member" value="member" checked>
+    <input type="radio" name="role" id="role_member" value="member" <?php echo ($saved_role === 'member' || $saved_role === '') ? 'checked' : ''; ?>>
     <label for="role_member">Member (can browse and download publications)</label><br>
-    <input type="radio" name="role" id="role_author" value="author">
+    <input type="radio" name="role" id="role_author" value="author" <?php echo ($saved_role === 'author') ? 'checked' : ''; ?>>
     <label for="role_author">Author (can also upload publications - requires ORCID)</label><br><br>
     <?php else: ?>
     <input type="hidden" name="role" value="administrator">
@@ -68,7 +81,7 @@ unset($_SESSION['error_message']);
 
     <h3>Login Credentials</h3>
     <label>Email Address: *</label><br>
-    <input type="email" name="email_address" required><br><br>
+    <input type="email" name="email_address" value="<?php echo htmlspecialchars($saved_email); ?>" required><br><br>
     
     <label>Password: *</label><br>
     <input type="password" name="password" id="password" required><br><br>
@@ -77,30 +90,32 @@ unset($_SESSION['error_message']);
     <input type="password" name="passwordConfirm" id="passwordConfirm" required><br><br>
     
     <label>Pseudonym: *</label><br>
-    <input type="text" name="pseudonym" required><br><br>
+    <input type="text" name="pseudonym" value="<?php echo htmlspecialchars($saved_pseudonym); ?>" required><br><br>
 
     <h3>Personal Information</h3>
     <label>Full Name: *</label><br>
-    <input type="text" name="full_name" required><br><br>
+    <input type="text" name="full_name" value="<?php echo htmlspecialchars($saved_full_name); ?>" required><br><br>
     
     <label>Organization: *</label><br>
-    <input type="text" name="organization" required><br><br>
+    <input type="text" name="organization" value="<?php echo htmlspecialchars($saved_organization); ?>" required><br><br>
     
     <label>Address: *</label><br>
-    <textarea name="address" rows="3" cols="40" required></textarea><br><br>
+    <textarea name="address" rows="3" cols="40" required><?php echo htmlspecialchars($saved_address); ?></textarea><br><br>
     
     <label>Recovery Email: *</label><br>
-    <input type="email" name="recovery_email" required><br><br>
+    <input type="email" name="recovery_email" value="<?php echo htmlspecialchars($saved_recovery_email); ?>" required><br><br>
 
+    <div id="orcid_section" style="<?php echo ($is_first_user || $saved_role === 'author') ? '' : 'display: none;'; ?>">
     <h3>Author Information <?php echo $is_first_user ? '(Optional for Administrator)' : '(Required for Authors)'; ?></h3>
     <label>ORCID ID:</label><br>
-    <input type="text" name="orcid_id" id="orcid_id" placeholder="e.g., 0000-0002-1234-5678">
+    <input type="text" name="orcid_id" id="orcid_id" placeholder="e.g., 0000-0002-1234-5678" value="<?php echo htmlspecialchars($saved_orcid); ?>">
     <br>
     <?php if ($is_first_user): ?>
     <small>ORCID is optional for administrators, but required if you want to upload publications.</small><br><br><br>
     <?php else: ?>
     <small>ORCID is required if you want to upload publications as an author.</small><br><br><br>
     <?php endif; ?>
+    </div>
     
     <button type="submit">Create Account</button>
 </form>
@@ -138,15 +153,19 @@ unset($_SESSION['error_message']);
         return true;
     }
     
-    // Show/hide ORCID requirement based on role selection (only for non-first-user)
+    // Show/hide ORCID section based on role selection (only for non-first-user)
     if (!isFirstUser) {
         document.querySelectorAll('input[name="role"]').forEach(function(radio) {
             radio.addEventListener('change', function() {
+                const orcidSection = document.getElementById("orcid_section");
                 const orcidInput = document.getElementById("orcid_id");
                 if (this.value === 'author') {
+                    orcidSection.style.display = 'block';
                     orcidInput.required = true;
                 } else {
+                    orcidSection.style.display = 'none';
                     orcidInput.required = false;
+                    orcidInput.value = ''; // Clear ORCID when switching to member
                 }
             });
         });

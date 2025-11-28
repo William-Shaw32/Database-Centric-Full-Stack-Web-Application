@@ -26,11 +26,17 @@ $role = $_SESSION['role'] ?? null;
 
 # Check for unacknowledged warnings
 $unacknowledged_warnings = [];
+$download_info = null;
+$member_donations = [];
 if (isset($_SESSION['member_id'])) {
     try {
         $unacknowledged_warnings = get_unacknowledged_warnings($pdo, $_SESSION['member_id']);
+        $download_info = get_download_limit_info($pdo, $_SESSION['member_id']);
+        $member_donations = get_member_donations($pdo, $_SESSION['member_id']);
     } catch (Exception $e) {
         $unacknowledged_warnings = [];
+        $download_info = null;
+        $member_donations = [];
     }
 }
 
@@ -101,7 +107,8 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
     try {
         $pending_pubs = $pdo->query("SELECT COUNT(*) FROM publications WHERE moderation_status = 'pending'")->fetchColumn();
         $pending_updates = $pdo->query("SELECT COUNT(*) FROM publication_updates WHERE moderation_status = 'pending'")->fetchColumn();
-        $pending_count = $pending_pubs + $pending_updates;
+        $pending_charities = $pdo->query("SELECT COUNT(*) FROM charity_suggestions WHERE status = 'pending'")->fetchColumn();
+        $pending_count = $pending_pubs + $pending_updates + $pending_charities;
     } catch (PDOException $e) {
         $pending_count = 0;
     }
@@ -156,8 +163,15 @@ if (isset($_SESSION['pseudonym'])) {
 
 <?php if (!empty($unacknowledged_warnings)): ?>
 <div class="warning-banner">
-    <strong>⚠️ You have <?php echo count($unacknowledged_warnings); ?> unacknowledged warning(s).</strong>
+    <strong>âš ï¸ You have <?php echo count($unacknowledged_warnings); ?> unacknowledged warning(s).</strong>
     <a href="warnings_page.php">View Warnings</a>
+</div>
+<?php endif; ?>
+
+<?php if (isset($_SESSION['member_id']) && $download_info && !$download_info['has_contributed']): ?>
+<div style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 10px; margin-bottom: 15px;">
+    <strong>Download Status:</strong> <?php echo $download_info['remaining']; ?> weekly download(s) remaining | 
+    <a href="donate_page.php">Make a donation</a> to unlock daily downloads!
 </div>
 <?php endif; ?>
 
@@ -167,8 +181,11 @@ if (isset($_SESSION['pseudonym'])) {
 <h2>Navigation</h2>
 <ul>
     <li><a href="search_pub_page.php">Search for Publications</a></li>
-    <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
     <?php if (isset($_SESSION['member_id'])): ?>
+        <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
+        <?php if ($download_info && $download_info['has_contributed']): ?>
+            <li><a href="donate_page.php">Make a Donation</a></li>
+        <?php endif; ?>
         <li><a href="warnings_page.php">My Warnings</a></li>
         <?php if ($role === 'moderator' || $role === 'administrator'): ?>
             <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?><span class="pending-badge"><?php echo $pending_count; ?></span><?php endif; ?></a></li>
@@ -178,8 +195,6 @@ if (isset($_SESSION['pseudonym'])) {
         <?php endif; ?>
         <li><a href="crud_page.php">CRUD Operations</a></li>
         <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
-    <?php else: ?>
-        <li><a href="login_page.php">Log In</a></li>
     <?php endif; ?>
 </ul>
 

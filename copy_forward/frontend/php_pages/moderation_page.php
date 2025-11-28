@@ -209,6 +209,39 @@ $pending_updates = get_pending_updates($pdo);
 
 <hr>
 
+<!-- Pending Charity Suggestions Section -->
+<?php $pending_suggestions = get_pending_charity_suggestions($pdo); ?>
+<h2>Pending Charity Suggestions (<?php echo count($pending_suggestions); ?>)</h2>
+<p><em>Members can suggest children's charities for the donation system.</em></p>
+<?php if (empty($pending_suggestions)): ?>
+    <p>No pending charity suggestions to review.</p>
+<?php else: ?>
+    <?php foreach ($pending_suggestions as $suggestion): ?>
+        <div class="pending-item" style="border-color: #9c27b0;">
+            <h3><?php echo htmlspecialchars($suggestion['charity_name']); ?></h3>
+            <p><strong>Description:</strong> <?php echo htmlspecialchars($suggestion['description']); ?></p>
+            <p><strong>Suggested By:</strong> <?php echo htmlspecialchars($suggestion['suggester_name'] ?? 'Unknown'); ?></p>
+            <p><strong>Submitted:</strong> <?php echo htmlspecialchars($suggestion['suggested_at']); ?></p>
+            
+            <div class="action-buttons">
+                <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
+                    <input type="hidden" name="action" value="approve_charity">
+                    <input type="hidden" name="suggestion_id" value="<?php echo $suggestion['suggestion_id']; ?>">
+                    <button type="submit" class="approve-btn">Approve Charity</button>
+                </form>
+                
+                <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
+                    <input type="hidden" name="action" value="reject_charity">
+                    <input type="hidden" name="suggestion_id" value="<?php echo $suggestion['suggestion_id']; ?>">
+                    <button type="submit" class="reject-btn">Reject</button>
+                </form>
+            </div>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<hr>
+
 <!-- Messages -->
 <?php
 if ($success_message !== null)
@@ -217,6 +250,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>
