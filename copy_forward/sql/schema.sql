@@ -102,7 +102,7 @@ CREATE TABLE content_warnings
 );
 
 -- Download Relation
-CREATE TABLE IF NOT EXISTS download_Rel
+CREATE TABLE download_Rel
 (
     download_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key (Increments even when same member downloads same publication multiple times)
     member_id INT NOT NULL,                                      -- Member who downloaded
@@ -140,7 +140,7 @@ CREATE TABLE charity_suggestions
 );
 
 -- Donations Relation (with allocation percentages)
-CREATE TABLE IF NOT EXISTS donations
+CREATE TABLE donations
 (
     donation_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key
     member_id INT NOT NULL,                                      -- Member who donated
