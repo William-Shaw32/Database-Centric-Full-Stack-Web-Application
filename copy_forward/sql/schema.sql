@@ -178,7 +178,7 @@ CREATE TABLE committee_members
 );
 
 -- Comments Entity
-CREATE TABLE Comments
+CREATE TABLE comments
 (
     comment_id INT AUTO_INCREMENT PRIMARY KEY,
     pub_id INT NOT NULL, -- publication the comment belong to
