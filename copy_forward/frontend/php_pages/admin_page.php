@@ -116,7 +116,6 @@ $members = get_all_members($pdo);
 
 <table>
     <tr>
-        <th>ID</th>
         <th>Pseudonym</th>
         <th>Email</th>
         <th>Role</th>
@@ -127,7 +126,6 @@ $members = get_all_members($pdo);
     </tr>
     <?php foreach ($members as $member): ?>
     <tr>
-        <td><?php echo $member['member_id']; ?></td>
         <td><?php echo htmlspecialchars($member['pseudonym']); ?></td>
         <td><?php echo htmlspecialchars($member['email_address']); ?></td>
         <td>
@@ -181,6 +179,42 @@ $members = get_all_members($pdo);
 
 <hr>
 
+<!-- Charity Management Section (Admin Only - Add New Charities) -->
+<h2>Charity Management</h2>
+<?php 
+$approved_charities = get_approved_charities($pdo);
+?>
+
+<h3>Approved Charities (<?php echo count($approved_charities); ?>)</h3>
+<?php if (empty($approved_charities)): ?>
+    <p>No approved charities yet. Add some using the form below.</p>
+<?php else: ?>
+    <table>
+        <tr>
+            <th>Charity Name</th>
+            <th>Description</th>
+        </tr>
+        <?php foreach ($approved_charities as $charity): ?>
+        <tr>
+            <td><?php echo htmlspecialchars($charity['charity_name']); ?></td>
+            <td><?php echo htmlspecialchars($charity['description']); ?></td>
+        </tr>
+        <?php endforeach; ?>
+    </table>
+<?php endif; ?>
+
+<h3>Add New Charity</h3>
+<form method="POST" action="../../backend/handlers/handle_admin.php">
+    <input type="hidden" name="action" value="add_charity">
+    <label>Charity Name: *</label><br>
+    <input type="text" name="charity_name" required size="40"><br><br>
+    <label>Description: *</label><br>
+    <textarea name="description" required rows="3" cols="40"></textarea><br><br>
+    <button type="submit">Add Charity</button>
+</form>
+
+<hr>
+
 <!-- Messages -->
 <?php
 if ($success_message !== null)
@@ -189,6 +223,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>

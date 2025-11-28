@@ -117,6 +117,33 @@ function ensure_tables_exist($pdo) {
             FOREIGN KEY (pub_id) REFERENCES publications(pub_id)
         );
 
+        -- Charities Entity (must be created before donations)
+        CREATE TABLE IF NOT EXISTS charities
+        (
+            charity_id INT AUTO_INCREMENT PRIMARY KEY,
+            charity_name VARCHAR(255) UNIQUE NOT NULL,
+            description TEXT NOT NULL,
+            is_approved BOOLEAN NOT NULL DEFAULT 1,
+            suggested_by INT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (suggested_by) REFERENCES members(member_id)
+        );
+
+        -- Charity Suggestions
+        CREATE TABLE IF NOT EXISTS charity_suggestions
+        (
+            suggestion_id INT AUTO_INCREMENT PRIMARY KEY,
+            charity_name VARCHAR(255) NOT NULL,
+            description TEXT NOT NULL,
+            suggested_by INT NOT NULL,
+            suggested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+            reviewed_by INT NULL,
+            reviewed_at DATETIME NULL,
+            FOREIGN KEY (suggested_by) REFERENCES members(member_id),
+            FOREIGN KEY (reviewed_by) REFERENCES members(member_id)
+        );
+
         -- Donations Relation
         CREATE TABLE IF NOT EXISTS donations
         (
@@ -124,9 +151,17 @@ function ensure_tables_exist($pdo) {
             member_id INT NOT NULL,
             pub_id INT NOT NULL,
             amount DECIMAL(10, 2) NOT NULL,
+            charity_id INT NOT NULL,
+            charity_percent DECIMAL(5, 2) NOT NULL,
+            cfp_percent DECIMAL(5, 2) NOT NULL,
+            author_percent DECIMAL(5, 2) NOT NULL,
+            charity_amount DECIMAL(10, 2) NOT NULL,
+            cfp_amount DECIMAL(10, 2) NOT NULL,
+            author_amount DECIMAL(10, 2) NOT NULL,
             donation_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (member_id) REFERENCES members(member_id),
-            FOREIGN KEY (pub_id) REFERENCES publications(pub_id)
+            FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+            FOREIGN KEY (charity_id) REFERENCES charities(charity_id)
         );
 
         -- Committees Entity
@@ -145,14 +180,6 @@ function ensure_tables_exist($pdo) {
             join_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
             FOREIGN KEY (member_id) REFERENCES members(member_id)
-        );
-
-        -- Charities Entity
-        CREATE TABLE IF NOT EXISTS charities
-        (
-            charity_id INT AUTO_INCREMENT PRIMARY KEY,
-            charity_name VARCHAR(255) UNIQUE NOT NULL,
-            description TEXT NOT NULL
         );
 
         -- Comments Entity
@@ -206,6 +233,18 @@ $address = trim($_POST['address'] ?? '');
 $recovery_email = trim($_POST['recovery_email'] ?? '');
 $role = $_POST['role'] ?? 'member';
 $inviter_member_id = $is_first_user ? null : $_SESSION['inviter_member_id'];
+
+# Store form data in session to preserve on error (except password and ORCID for security)
+$_SESSION['form_data'] = [
+    'email_address' => $email_address,
+    'pseudonym' => $pseudonym,
+    'full_name' => $full_name,
+    'organization' => $organization,
+    'address' => $address,
+    'recovery_email' => $recovery_email,
+    'role' => $role,
+    'orcid_id' => $orcid_id
+];
 
 # First user is always administrator
 if ($is_first_user) {
@@ -263,6 +302,19 @@ if($select_stmt->fetch() !== false)
     exit;   
 }
 
+# Checks for repeat ORCID (only if ORCID is provided)
+if ($orcid_id !== '') {
+    $select_stmt = $pdo->prepare("SELECT 1 FROM members WHERE orcid_id = ?");
+    $select_stmt->execute([$orcid_id]);
+    if($select_stmt->fetch() !== false)
+    {
+        $_SESSION['form_data']['orcid_id'] = ''; # Clear only the ORCID
+        $_SESSION['error_message'] = "This ORCID is already in use";
+        header("Location: ../../frontend/php_pages/create_account_page.php");
+        exit;   
+    }
+}
+
 # Hashes password
 $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
@@ -293,9 +345,10 @@ $result = create_member(
 );
 
 if ($result) {
-    # Clear invitation session data
+    # Clear invitation session data and form data
     unset($_SESSION['inviter_member_id']);
     unset($_SESSION['inviter_pseudonym']);
+    unset($_SESSION['form_data']);
     
     # Store success message with matrix info
     if ($is_first_user) {

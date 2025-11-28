@@ -85,6 +85,63 @@ switch ($action) {
             $_SESSION['error_message'] = "Error updating member role.";
         }
         break;
+    
+    case 'approve_charity':
+        $suggestion_id = $_POST['suggestion_id'] ?? null;
+        
+        if ($suggestion_id === null) {
+            $_SESSION['error_message'] = "Invalid suggestion ID.";
+            break;
+        }
+        
+        $result = approve_charity_suggestion($pdo, $suggestion_id, $admin_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Charity suggestion approved and added to the list.";
+        } else {
+            $_SESSION['error_message'] = "Error approving charity suggestion.";
+        }
+        break;
+    
+    case 'reject_charity':
+        $suggestion_id = $_POST['suggestion_id'] ?? null;
+        
+        if ($suggestion_id === null) {
+            $_SESSION['error_message'] = "Invalid suggestion ID.";
+            break;
+        }
+        
+        $result = reject_charity_suggestion($pdo, $suggestion_id, $admin_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Charity suggestion rejected.";
+        } else {
+            $_SESSION['error_message'] = "Error rejecting charity suggestion.";
+        }
+        break;
+    
+    case 'add_charity':
+        $charity_name = trim($_POST['charity_name'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        
+        if ($charity_name === '' || $description === '') {
+            $_SESSION['error_message'] = "Charity name and description are required.";
+            break;
+        }
+        
+        try {
+            $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description, is_approved, suggested_by) VALUES (?, ?, 1, NULL)");
+            $result = $stmt->execute([$charity_name, $description]);
+            
+            if ($result) {
+                $_SESSION['success_message'] = "Charity added successfully.";
+            } else {
+                $_SESSION['error_message'] = "Error adding charity.";
+            }
+        } catch (PDOException $e) {
+            $_SESSION['error_message'] = "Error adding charity: " . $e->getMessage();
+        }
+        break;
         
     default:
         $_SESSION['error_message'] = "Invalid action.";

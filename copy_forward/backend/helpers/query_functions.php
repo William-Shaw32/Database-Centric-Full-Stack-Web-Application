@@ -372,4 +372,245 @@ function record_download($pdo, $member_id, $pub_id) {
     }
 }
 
+// Check if member has made a contribution in the past year
+function has_contributed_past_year($pdo, $member_id) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT COUNT(*) as count 
+            FROM donations 
+            WHERE member_id = ? 
+            AND donation_time >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+        ");
+        $stmt->execute([$member_id]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $result['count'] > 0;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+// Get the number of downloads by a member in the past 7 days
+function get_downloads_past_week($pdo, $member_id) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT COUNT(*) as count 
+            FROM download_Rel 
+            WHERE member_id = ? 
+            AND download_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+        ");
+        $stmt->execute([$member_id]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return (int)$result['count'];
+    } catch (PDOException $e) {
+        return 0;
+    }
+}
+
+// Get the number of downloads by a member today
+function get_downloads_today($pdo, $member_id) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT COUNT(*) as count 
+            FROM download_Rel 
+            WHERE member_id = ? 
+            AND DATE(download_time) = CURDATE()
+        ");
+        $stmt->execute([$member_id]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return (int)$result['count'];
+    } catch (PDOException $e) {
+        return 0;
+    }
+}
+
+// Check if member can download (based on contribution status and download limits)
+function can_member_download($pdo, $member_id) {
+    $has_contributed = has_contributed_past_year($pdo, $member_id);
+    
+    if ($has_contributed) {
+        // Contributors can download one item per day
+        $downloads_today = get_downloads_today($pdo, $member_id);
+        return $downloads_today < 1;
+    } else {
+        // Non-contributors can download one item per week
+        $downloads_this_week = get_downloads_past_week($pdo, $member_id);
+        return $downloads_this_week < 1;
+    }
+}
+
+// Get download limit info for display
+function get_download_limit_info($pdo, $member_id) {
+    $has_contributed = has_contributed_past_year($pdo, $member_id);
+    $downloads_today = get_downloads_today($pdo, $member_id);
+    $downloads_this_week = get_downloads_past_week($pdo, $member_id);
+    
+    return [
+        'has_contributed' => $has_contributed,
+        'downloads_today' => $downloads_today,
+        'downloads_this_week' => $downloads_this_week,
+        'can_download' => can_member_download($pdo, $member_id),
+        'limit_type' => $has_contributed ? 'daily' : 'weekly',
+        'limit_amount' => 1,
+        'remaining' => $has_contributed ? (1 - $downloads_today) : (1 - $downloads_this_week)
+    ];
+}
+
+// Get all approved charities
+function get_approved_charities($pdo) {
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM charities WHERE is_approved = 1 ORDER BY charity_name");
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        return [];
+    }
+}
+
+// Create a donation with allocation
+function create_donation($pdo, $member_id, $pub_id, $amount, $charity_id, $charity_percent, $cfp_percent, $author_percent) {
+    // Validate percentages
+    if ($charity_percent < 60) {
+        return ['success' => false, 'error' => 'Charity percentage must be at least 60%'];
+    }
+    
+    $total_percent = $charity_percent + $cfp_percent + $author_percent;
+    if (abs($total_percent - 100) > 0.01) {
+        return ['success' => false, 'error' => 'Percentages must sum to 100%'];
+    }
+    
+    // Calculate amounts
+    $charity_amount = round($amount * ($charity_percent / 100), 2);
+    $cfp_amount = round($amount * ($cfp_percent / 100), 2);
+    $author_amount = round($amount * ($author_percent / 100), 2);
+    
+    // Adjust for rounding errors
+    $total_calculated = $charity_amount + $cfp_amount + $author_amount;
+    if ($total_calculated != $amount) {
+        $charity_amount += ($amount - $total_calculated);
+    }
+    
+    try {
+        $stmt = $pdo->prepare("
+            INSERT INTO donations 
+            (member_id, pub_id, amount, charity_id, charity_percent, cfp_percent, author_percent, 
+             charity_amount, cfp_amount, author_amount) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $result = $stmt->execute([
+            $member_id, $pub_id, $amount, $charity_id, 
+            $charity_percent, $cfp_percent, $author_percent,
+            $charity_amount, $cfp_amount, $author_amount
+        ]);
+        
+        return ['success' => $result, 'error' => null];
+    } catch (PDOException $e) {
+        return ['success' => false, 'error' => 'Database error: ' . $e->getMessage()];
+    }
+}
+
+// Suggest a new charity
+function suggest_charity($pdo, $charity_name, $description, $suggested_by) {
+    try {
+        $stmt = $pdo->prepare("INSERT INTO charity_suggestions (charity_name, description, suggested_by) VALUES (?, ?, ?)");
+        return $stmt->execute([$charity_name, $description, $suggested_by]);
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+// Get pending charity suggestions (for admins)
+function get_pending_charity_suggestions($pdo) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT cs.*, m.pseudonym as suggester_name 
+            FROM charity_suggestions cs
+            LEFT JOIN members m ON cs.suggested_by = m.member_id
+            WHERE cs.status = 'pending'
+            ORDER BY cs.suggested_at ASC
+        ");
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        return [];
+    }
+}
+
+// Approve charity suggestion
+function approve_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
+    try {
+        // Get suggestion details
+        $stmt = $pdo->prepare("SELECT * FROM charity_suggestions WHERE suggestion_id = ?");
+        $stmt->execute([$suggestion_id]);
+        $suggestion = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if (!$suggestion) {
+            return false;
+        }
+        
+        // Add to charities table
+        $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description, is_approved, suggested_by) VALUES (?, ?, 1, ?)");
+        $stmt->execute([$suggestion['charity_name'], $suggestion['description'], $suggestion['suggested_by']]);
+        
+        // Update suggestion status
+        $stmt = $pdo->prepare("UPDATE charity_suggestions SET status = 'approved', reviewed_by = ?, reviewed_at = NOW() WHERE suggestion_id = ?");
+        return $stmt->execute([$reviewed_by, $suggestion_id]);
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+// Reject charity suggestion
+function reject_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
+    try {
+        $stmt = $pdo->prepare("UPDATE charity_suggestions SET status = 'rejected', reviewed_by = ?, reviewed_at = NOW() WHERE suggestion_id = ?");
+        return $stmt->execute([$reviewed_by, $suggestion_id]);
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
+// Get donation statistics for a publication
+function get_publication_donation_stats($pdo, $pub_id) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT 
+                COUNT(*) as donation_count,
+                COALESCE(SUM(amount), 0) as total_amount,
+                COALESCE(SUM(charity_amount), 0) as total_charity,
+                COALESCE(SUM(cfp_amount), 0) as total_cfp,
+                COALESCE(SUM(author_amount), 0) as total_author
+            FROM donations 
+            WHERE pub_id = ?
+        ");
+        $stmt->execute([$pub_id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        return [
+            'donation_count' => 0,
+            'total_amount' => 0,
+            'total_charity' => 0,
+            'total_cfp' => 0,
+            'total_author' => 0
+        ];
+    }
+}
+
+// Get member's donation history
+function get_member_donations($pdo, $member_id) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT d.*, p.title as pub_title, c.charity_name
+            FROM donations d
+            LEFT JOIN publications p ON d.pub_id = p.pub_id
+            LEFT JOIN charities c ON d.charity_id = c.charity_id
+            WHERE d.member_id = ?
+            ORDER BY d.donation_time DESC
+        ");
+        $stmt->execute([$member_id]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        return [];
+    }
+}
+
 ?>
