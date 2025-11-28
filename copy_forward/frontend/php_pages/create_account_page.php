@@ -14,7 +14,9 @@ Jeremy Jauffred (40150046)
 
 # This is the frontend php file for the create account page
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 # Check if user came through invitation process
 if (!isset($_SESSION['inviter_member_id']) && !isset($_SESSION['inviter_pseudonym'])) {

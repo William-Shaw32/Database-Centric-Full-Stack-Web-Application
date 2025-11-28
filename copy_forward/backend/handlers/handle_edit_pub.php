@@ -16,7 +16,9 @@ Jeremy Jauffred (40150046)
 # This is a backend php file for handling publication edits
 # Updates are now submitted for moderation before being applied
 
-session_start(); 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once "../db_config/db.php"; # Database connection
 require_once "../helpers/query_functions.php"; # Query functions
 

@@ -14,7 +14,9 @@ Jeremy Jauffred (40150046)
 
 # This page displays the verification matrix after account creation
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $success_message = $_SESSION['success_message'] ?? null;
 $matrix_code = $_SESSION['new_matrix_code'] ?? null;

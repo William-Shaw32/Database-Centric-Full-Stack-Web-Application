@@ -13,7 +13,9 @@ Jeremy Jauffred (40150046)
 
 <?php
 # This page shows all derived works based on a specific publication
-session_start(); 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} 
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
 

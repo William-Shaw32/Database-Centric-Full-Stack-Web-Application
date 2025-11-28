@@ -12,7 +12,9 @@ Jeremy Jauffred (40150046)
 ?>
 
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 include __DIR__ . '/../db_config/db.php'; # Database connection
 require_once "../helpers/query_functions.php"; # Query functions

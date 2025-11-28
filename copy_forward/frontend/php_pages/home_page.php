@@ -13,7 +13,9 @@ Jeremy Jauffred (40150046)
 
 <?php
 # This is the frontend php file for the home page
-session_start(); 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} 
 require_once "../../backend/db_config/db.php"; # Database connection
 require_once "../../backend/helpers/query_functions.php"; # Query functions
 

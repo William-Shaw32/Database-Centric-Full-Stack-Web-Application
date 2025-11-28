@@ -13,7 +13,9 @@ Jeremy Jauffred (40150046)
 
 <?php
 # This is the frontend php file for viewing a single publication with comments
-session_start(); 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
 

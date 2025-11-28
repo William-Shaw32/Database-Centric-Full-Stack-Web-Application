@@ -14,7 +14,9 @@ Jeremy Jauffred (40150046)
 
 # This is the frontend php file for the login page
 
-session_start(); 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 $success_message = $_SESSION['success_message'] ?? null; # Gets successful login message if it exists
 $error_message = $_SESSION['error_message'] ?? null; # Gets an error message if it exists
 unset($_SESSION['success_message']); # Unsets the success message

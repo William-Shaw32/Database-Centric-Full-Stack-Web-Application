@@ -14,7 +14,9 @@ Jeremy Jauffred (40150046)
 <?php
 # This page allows authors to submit updates to their publications
 # Updates are reviewed by a moderator before being applied
-session_start(); 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} 
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
 
