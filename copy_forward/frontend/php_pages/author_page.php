@@ -17,6 +17,11 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
 
+# Include committee functions to check for blacklisted authors
+if (file_exists("../../backend/helpers/committee_functions.php")) {
+    require_once "../../backend/helpers/committee_functions.php";
+}
+
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 unset($_SESSION['success_message']);
@@ -44,6 +49,16 @@ if (empty($author['orcid_id'])) {
 
 # Check if current user is the author (for edit permissions and seeing pending items)
 $is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_id;
+
+# Check if author is blacklisted for plagiarism
+$is_blacklisted = false;
+$blacklist_count = 0;
+if (function_exists('is_author_blacklisted')) {
+    $is_blacklisted = is_author_blacklisted($pdo, $member_id);
+    if (function_exists('count_author_plagiarism_blacklists')) {
+        $blacklist_count = count_author_plagiarism_blacklists($pdo, $member_id);
+    }
+}
 
 # Get author's APPROVED publications with download counts and donations
 $publications = [];
@@ -139,48 +154,32 @@ try {
 <head>
     <title><?php echo htmlspecialchars($author['pseudonym']); ?> - Author Page - CopyForward</title>
     <meta charset="UTF-8">
-    <style>
-        .status-pending {
-            background-color: #fff3cd;
-            color: #856404;
-            padding: 2px 8px;
-            border-radius: 3px;
-        }
-        .status-rejected {
-            background-color: #f8d7da;
-            color: #721c24;
-            padding: 2px 8px;
-            border-radius: 3px;
-        }
-        .status-approved {
-            background-color: #d4edda;
-            color: #155724;
-            padding: 2px 8px;
-            border-radius: 3px;
-        }
-        .pending-section {
-            background-color: #fff3cd;
-            border: 1px solid #ffc107;
-            padding: 15px;
-            margin: 20px 0;
-        }
-        .rejected-section {
-            background-color: #f8d7da;
-            border: 1px solid #f5c6cb;
-            padding: 15px;
-            margin: 20px 0;
-        }
-    </style>
 </head>
 
 <body>
 <h1>Author: <?php echo htmlspecialchars($author['pseudonym']); ?></h1>
+
+<?php if ($is_blacklisted): ?>
+<div style="border: 2px solid red; padding: 15px; margin-bottom: 20px;">
+    <h2>BLACKLISTED AUTHOR</h2>
+    <p>This author has been blacklisted for repeated plagiarism (<?php echo $blacklist_count; ?> offenses).</p>
+    <p>All their work has been suspended and they are not allowed to post new material.</p>
+</div>
+<?php endif; ?>
 
 <h2>Author Statistics</h2>
 <table border="1" cellpadding="5">
     <tr>
         <td><strong>ORCID ID:</strong></td>
         <td><?php echo htmlspecialchars($author['orcid_id'] ?? 'Not provided'); ?></td>
+    </tr>
+    <tr>
+        <td><strong>Status:</strong></td>
+        <td><?php echo $is_blacklisted ? '<strong style="color: red;">BLACKLISTED</strong>' : 'Active'; ?></td>
+    </tr>
+    <tr>
+        <td><strong>Plagiarism Strikes:</strong></td>
+        <td><?php echo $blacklist_count; ?> / 3 (3 = blacklisted)</td>
     </tr>
     <tr>
         <td><strong>Total Published Works:</strong></td>
@@ -199,72 +198,68 @@ try {
 <hr>
 
 <?php if ($is_owner && !empty($pending_publications)): ?>
-<div class="pending-section">
-    <h2>⏳ Pending Publications (<?php echo count($pending_publications); ?>)</h2>
-    <p>These publications are awaiting moderator approval.</p>
-    <table border="1" cellpadding="5">
+<h2>Pending Publications (<?php echo count($pending_publications); ?>)</h2>
+<p>These publications are awaiting moderator approval.</p>
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Title</th>
+        <th>Topic</th>
+        <th>Submitted</th>
+        <th>Status</th>
+    </tr>
+    <?php foreach ($pending_publications as $pub): ?>
         <tr>
-            <th>Title</th>
-            <th>Topic</th>
-            <th>Submitted</th>
-            <th>Status</th>
+            <td><?php echo htmlspecialchars($pub['title']); ?></td>
+            <td><?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></td>
+            <td><?php echo htmlspecialchars($pub['upload_time']); ?></td>
+            <td>Pending Review</td>
         </tr>
-        <?php foreach ($pending_publications as $pub): ?>
-            <tr>
-                <td><?php echo htmlspecialchars($pub['title']); ?></td>
-                <td><?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></td>
-                <td><?php echo htmlspecialchars($pub['upload_time']); ?></td>
-                <td><span class="status-pending">Pending Review</span></td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
-</div>
-<?php endif; ?>
-
-<?php if ($is_owner && !empty($rejected_publications)): ?>
-<div class="rejected-section">
-    <h2>Rejected Publications (<?php echo count($rejected_publications); ?>)</h2>
-    <p>These publications were rejected by moderators.</p>
-    <table border="1" cellpadding="5">
-        <tr>
-            <th>Title</th>
-            <th>Topic</th>
-            <th>Submitted</th>
-            <th>Rejection Reason</th>
-        </tr>
-        <?php foreach ($rejected_publications as $pub): ?>
-            <tr>
-                <td><?php echo htmlspecialchars($pub['title']); ?></td>
-                <td><?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></td>
-                <td><?php echo htmlspecialchars($pub['upload_time']); ?></td>
-                <td><?php echo htmlspecialchars($pub['rejection_reason'] ?? 'No reason provided'); ?></td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
-</div>
+    <?php endforeach; ?>
+</table>
+<hr>
 <?php endif; ?>
 
 <?php if ($is_owner && !empty($pending_updates)): ?>
-<div class="pending-section">
-    <h2>Pending Updates (<?php echo count($pending_updates); ?>)</h2>
-    <p>These updates are awaiting moderator approval.</p>
-    <table border="1" cellpadding="5">
+<h2>Pending Updates (<?php echo count($pending_updates); ?>)</h2>
+<p>These updates are awaiting moderator approval.</p>
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Original Publication</th>
+        <th>New Title</th>
+        <th>Submitted</th>
+        <th>Status</th>
+    </tr>
+    <?php foreach ($pending_updates as $update): ?>
         <tr>
-            <th>Original Title</th>
-            <th>New Title</th>
-            <th>Submitted</th>
-            <th>Status</th>
+            <td><?php echo htmlspecialchars($update['original_title']); ?></td>
+            <td><?php echo htmlspecialchars($update['new_title']); ?></td>
+            <td><?php echo htmlspecialchars($update['submitted_at']); ?></td>
+            <td>Pending Review</td>
         </tr>
-        <?php foreach ($pending_updates as $update): ?>
-            <tr>
-                <td><?php echo htmlspecialchars($update['original_title']); ?></td>
-                <td><?php echo htmlspecialchars($update['new_title']); ?></td>
-                <td><?php echo htmlspecialchars($update['submitted_at']); ?></td>
-                <td><span class="status-pending">Pending Review</span></td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
-</div>
+    <?php endforeach; ?>
+</table>
+<hr>
+<?php endif; ?>
+
+<?php if ($is_owner && !empty($rejected_publications)): ?>
+<h2>Rejected Publications (<?php echo count($rejected_publications); ?>)</h2>
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Title</th>
+        <th>Topic</th>
+        <th>Submitted</th>
+        <th>Rejection Reason</th>
+    </tr>
+    <?php foreach ($rejected_publications as $pub): ?>
+        <tr>
+            <td><?php echo htmlspecialchars($pub['title']); ?></td>
+            <td><?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></td>
+            <td><?php echo htmlspecialchars($pub['upload_time']); ?></td>
+            <td><?php echo htmlspecialchars($pub['rejection_reason'] ?? 'No reason provided'); ?></td>
+        </tr>
+    <?php endforeach; ?>
+</table>
+<hr>
 <?php endif; ?>
 
 <h2>Published Works</h2>
@@ -275,13 +270,10 @@ try {
         <tr>
             <th>Title</th>
             <th>Topic</th>
-            <th>Upload Date</th>
+            <th>Published</th>
             <th>Downloads</th>
             <th>Donations</th>
             <th>Comments</th>
-            <?php if ($is_owner): ?>
-            <th>Actions</th>
-            <?php endif; ?>
         </tr>
         <?php foreach ($publications as $pub): ?>
             <tr>
@@ -291,11 +283,6 @@ try {
                 <td><?php echo $pub['download_count']; ?></td>
                 <td>$<?php echo number_format($pub['total_donations'], 2); ?></td>
                 <td><?php echo $pub['comment_count']; ?></td>
-                <?php if ($is_owner): ?>
-                <td>
-                    <a href="edit_pub_page.php?pub_id=<?php echo $pub['pub_id']; ?>">Edit</a>
-                </td>
-                <?php endif; ?>
             </tr>
         <?php endforeach; ?>
     </table>
@@ -303,13 +290,12 @@ try {
 
 <hr>
 
-<?php if ($is_owner): ?>
-<h2>Manage Your Publications</h2>
+<?php if ($is_owner && !$is_blacklisted): ?>
 <p><a href="pub_upload_page.php">Upload New Publication</a></p>
-<hr>
+<?php elseif ($is_owner && $is_blacklisted): ?>
+<p><strong>You cannot upload new publications because you are blacklisted.</strong></p>
 <?php endif; ?>
 
-<!-- Messages -->
 <?php
 if ($success_message !== null)
     echo "<p style='color: green;'>" . htmlspecialchars($success_message) . "</p>";

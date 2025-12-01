@@ -17,6 +17,11 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once "../../backend/db_config/db.php"; # Database connection
 require_once "../../backend/helpers/query_functions.php"; # Query functions
 
+# Include committee functions if available
+if (file_exists("../../backend/helpers/committee_functions.php")) {
+    require_once "../../backend/helpers/committee_functions.php";
+}
+
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 unset($_SESSION['success_message']);
@@ -26,17 +31,22 @@ $role = $_SESSION['role'] ?? null;
 
 # Check for unacknowledged warnings
 $unacknowledged_warnings = [];
-$download_info = null;
-$member_donations = [];
 if (isset($_SESSION['member_id'])) {
     try {
         $unacknowledged_warnings = get_unacknowledged_warnings($pdo, $_SESSION['member_id']);
-        $download_info = get_download_limit_info($pdo, $_SESSION['member_id']);
-        $member_donations = get_member_donations($pdo, $_SESSION['member_id']);
     } catch (Exception $e) {
         $unacknowledged_warnings = [];
-        $download_info = null;
-        $member_donations = [];
+    }
+}
+
+# Check for voteable discussions
+$voteable_count = 0;
+if (isset($_SESSION['member_id']) && function_exists('get_voteable_discussions_for_member')) {
+    try {
+        $voteable = get_voteable_discussions_for_member($pdo, $_SESSION['member_id']);
+        $voteable_count = count($voteable);
+    } catch (Exception $e) {
+        $voteable_count = 0;
     }
 }
 
@@ -107,8 +117,7 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
     try {
         $pending_pubs = $pdo->query("SELECT COUNT(*) FROM publications WHERE moderation_status = 'pending'")->fetchColumn();
         $pending_updates = $pdo->query("SELECT COUNT(*) FROM publication_updates WHERE moderation_status = 'pending'")->fetchColumn();
-        $pending_charities = $pdo->query("SELECT COUNT(*) FROM charity_suggestions WHERE status = 'pending'")->fetchColumn();
-        $pending_count = $pending_pubs + $pending_updates + $pending_charities;
+        $pending_count = $pending_pubs + $pending_updates;
     } catch (PDOException $e) {
         $pending_count = 0;
     }
@@ -120,31 +129,6 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
 <head>
     <title>Home - CopyForward</title>
     <meta charset="UTF-8">
-    <style>
-        .warning-banner {
-            background-color: #fff3cd;
-            border: 1px solid #ffc107;
-            padding: 10px;
-            margin-bottom: 15px;
-        }
-        .pending-badge {
-            background-color: #f44336;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 12px;
-        }
-        .role-badge {
-            padding: 2px 8px;
-            border-radius: 3px;
-            font-size: 12px;
-            color: white;
-        }
-        .role-administrator { background-color: #ff9800; }
-        .role-moderator { background-color: #2196F3; }
-        .role-author { background-color: #4CAF50; }
-        .role-member { background-color: #9e9e9e; }
-    </style>
 </head>
 
 <body>
@@ -153,7 +137,7 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
 if (isset($_SESSION['pseudonym'])) {
     echo "<p>Welcome back, " . htmlspecialchars($_SESSION['pseudonym']) . "! ";
     if ($role) {
-        echo "<span class='role-badge role-" . htmlspecialchars($role) . "'>" . ucfirst(htmlspecialchars($role)) . "</span>";
+        echo "(" . ucfirst(htmlspecialchars($role)) . ")";
     }
     echo "</p>";
 } else {
@@ -162,17 +146,13 @@ if (isset($_SESSION['pseudonym'])) {
 ?>
 
 <?php if (!empty($unacknowledged_warnings)): ?>
-<div class="warning-banner">
-    <strong>âš ï¸ You have <?php echo count($unacknowledged_warnings); ?> unacknowledged warning(s).</strong>
-    <a href="warnings_page.php">View Warnings</a>
-</div>
+<p><strong>Warning: You have <?php echo count($unacknowledged_warnings); ?> unacknowledged warning(s).</strong>
+<a href="warnings_page.php">View Warnings</a></p>
 <?php endif; ?>
 
-<?php if (isset($_SESSION['member_id']) && $download_info && !$download_info['has_contributed']): ?>
-<div style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 10px; margin-bottom: 15px;">
-    <strong>Download Status:</strong> <?php echo $download_info['remaining']; ?> weekly download(s) remaining | 
-    <a href="donate_page.php">Make a donation</a> to unlock daily downloads!
-</div>
+<?php if ($voteable_count > 0): ?>
+<p><strong>Notice: You have <?php echo $voteable_count; ?> active plagiarism vote(s) requiring your attention.</strong>
+<a href="committees_page.php">View and Vote</a></p>
 <?php endif; ?>
 
 <hr>
@@ -181,11 +161,12 @@ if (isset($_SESSION['pseudonym'])) {
 <h2>Navigation</h2>
 <ul>
     <li><a href="search_pub_page.php">Search for Publications</a></li>
+    <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
     <?php if (isset($_SESSION['member_id'])): ?>
-        <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
+        <li><a href="committees_page.php">Committees <?php if ($voteable_count > 0): ?>(<?php echo $voteable_count; ?> votes pending)<?php endif; ?></a></li>
         <li><a href="warnings_page.php">My Warnings</a></li>
         <?php if ($role === 'moderator' || $role === 'administrator'): ?>
-            <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?><span class="pending-badge"><?php echo $pending_count; ?></span><?php endif; ?></a></li>
+            <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?>(<?php echo $pending_count; ?> pending)<?php endif; ?></a></li>
         <?php endif; ?>
         <?php if ($role === 'administrator'): ?>
             <li><a href="admin_page.php">Administrator Panel</a></li>

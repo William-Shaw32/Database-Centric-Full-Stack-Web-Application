@@ -17,6 +17,11 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
 
+# Include committee functions if available
+if (file_exists("../../backend/helpers/committee_functions.php")) {
+    require_once "../../backend/helpers/committee_functions.php";
+}
+
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 unset($_SESSION['success_message']);
@@ -52,10 +57,8 @@ if ($publication['moderation_status'] !== 'approved' && !$is_author) {
 
 # Check if current user has downloaded this publication (required to comment)
 $has_downloaded = false;
-$download_info = null;
 if (isset($_SESSION['member_id'])) {
     $has_downloaded = has_member_downloaded($pdo, $_SESSION['member_id'], $pub_id);
-    $download_info = get_download_limit_info($pdo, $_SESSION['member_id']);
 }
 
 # Get download count
@@ -115,6 +118,56 @@ if ($is_author) {
         $pending_updates = [];
     }
 }
+
+# Check if user is a Plagiarism Review Committee member
+$is_plagiarism_committee_member = false;
+$plagiarism_committee_id = null;
+if (isset($_SESSION['member_id']) && function_exists('get_all_committees')) {
+    try {
+        $all_committees = get_all_committees($pdo);
+        foreach ($all_committees as $comm) {
+            if (strpos(strtolower($comm['committee_name']), 'plagiarism') !== false) {
+                $plagiarism_committee_id = $comm['committee_id'];
+                $is_plagiarism_committee_member = is_committee_member($pdo, $comm['committee_id'], $_SESSION['member_id']);
+                break;
+            }
+        }
+    } catch (PDOException $e) {
+        $is_plagiarism_committee_member = false;
+    }
+}
+
+# Check if there's an active plagiarism discussion for this publication
+$active_discussion = null;
+if (function_exists('get_committee_discussions') && $plagiarism_committee_id) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT * FROM plagiarism_discussions 
+            WHERE pub_id = ? AND status NOT IN ('cleared', 'appeal_granted')
+            ORDER BY created_at DESC LIMIT 1
+        ");
+        $stmt->execute([$pub_id]);
+        $active_discussion = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $active_discussion = null;
+    }
+}
+
+# Check if user is author of a blacklisted publication (for appeal)
+$can_appeal = false;
+$blacklisted_discussion = null;
+if ($is_author && $active_discussion && $active_discussion['status'] === 'blacklisted') {
+    try {
+        $stmt = $pdo->prepare("SELECT 1 FROM blacklist_appeals WHERE discussion_id = ?");
+        $stmt->execute([$active_discussion['discussion_id']]);
+        if (!$stmt->fetch()) {
+            $can_appeal = true;
+            $blacklisted_discussion = $active_discussion;
+        }
+    } catch (PDOException $e) {
+        $can_appeal = false;
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -122,40 +175,29 @@ if ($is_author) {
 <head>
     <title><?php echo htmlspecialchars($publication['title']); ?> - CopyForward</title>
     <meta charset="UTF-8">
-    <style>
-        .status-pending {
-            background-color: #fff3cd;
-            color: #856404;
-            padding: 5px 10px;
-            border-radius: 3px;
-            margin-bottom: 15px;
-            display: inline-block;
-        }
-        .pending-notice {
-            background-color: #fff3cd;
-            border: 1px solid #ffc107;
-            padding: 10px;
-            margin: 10px 0;
-        }
-    </style>
 </head>
 
 <body>
 <h1><?php echo htmlspecialchars($publication['title']); ?></h1>
 
 <?php if ($publication['moderation_status'] !== 'approved'): ?>
-<div class="status-pending">
-    â³ This publication is pending moderation
-</div>
+<p><strong>Status: This publication is pending moderation</strong></p>
+<?php endif; ?>
+
+<?php if ($publication['moderation_status'] === 'rejected'): ?>
+<p><strong>Status: REJECTED</strong></p>
+<p>Reason: <?php echo htmlspecialchars($publication['rejection_reason'] ?? 'No reason provided'); ?></p>
 <?php endif; ?>
 
 <?php if ($is_author && !empty($pending_updates)): ?>
-<div class="pending-notice">
-    <strong>â„¹ï¸ You have <?php echo count($pending_updates); ?> pending update(s) for this publication.</strong>
-</div>
+<p><strong>Note: You have <?php echo count($pending_updates); ?> pending update(s) for this publication.</strong></p>
 <?php endif; ?>
 
-<table border="0" cellpadding="5">
+<?php if ($active_discussion && $active_discussion['status'] === 'blacklisted'): ?>
+<p><strong>WARNING: This publication has been blacklisted for plagiarism.</strong></p>
+<?php endif; ?>
+
+<table border="1" cellpadding="5">
     <tr>
         <td><strong>Author:</strong></td>
         <td><a href="author_page.php?member_id=<?php echo $publication['author_id']; ?>"><?php echo htmlspecialchars($publication['author_name'] ?? 'Unknown'); ?></a></td>
@@ -176,13 +218,12 @@ if ($is_author) {
         <td><strong>Total Donations:</strong></td>
         <td>$<?php echo number_format($total_donations, 2); ?></td>
     </tr>
-
 </table>
 
 <hr>
 
 <h2>Content</h2>
-<div style="border: 1px solid #ccc; padding: 10px; background-color: #f9f9f9;">
+<div style="border: 1px solid #ccc; padding: 10px;">
     <?php echo nl2br(htmlspecialchars($publication['content'])); ?>
 </div>
 
@@ -192,31 +233,8 @@ if ($is_author) {
 <h2>Actions</h2>
 <?php if (isset($_SESSION['member_id'])): ?>
     <?php if ($publication['moderation_status'] === 'approved'): ?>
-        <?php if ($has_downloaded): ?>
-            <p style="color: green;">✓ You have downloaded this publication.</p>
-        <?php elseif ($download_info && $download_info['can_download']): ?>
-            <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a>
-            <?php if ($download_info['has_contributed']): ?>
-                <small>(Daily downloads: <?php echo $download_info['remaining']; ?> remaining)</small>
-            <?php else: ?>
-                <small>(Weekly downloads: <?php echo $download_info['remaining']; ?> remaining)</small>
-            <?php endif; ?>
-            </p>
-        <?php else: ?>
-            <p style="color: orange;">
-                <?php if ($download_info['has_contributed']): ?>
-                    ⚠ Daily download limit reached. Try again tomorrow.
-                <?php else: ?>
-                    ⚠ Weekly download limit reached. <a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Make a donation</a> to unlock daily downloads!
-                <?php endif; ?>
-            </p>
-        <?php endif; ?>
-        
-        <p><a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Donate to this publication</a>
-        <?php if (!$download_info['has_contributed']): ?>
-            <small style="color: #4CAF50;">(Unlock daily downloads!)</small>
-        <?php endif; ?>
-        </p>
+        <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a></p>
+        <p><a href="donate_page.php?pub_id=<?php echo $pub_id; ?>">Donate to this publication</a></p>
     <?php endif; ?>
 
     <?php if ($is_author && $publication['moderation_status'] === 'approved'): ?>
@@ -227,6 +245,58 @@ if ($is_author) {
 <?php endif; ?>
 
 <hr>
+
+<!-- Plagiarism Discussion Section (for committee members) -->
+<?php if ($is_plagiarism_committee_member && $publication['moderation_status'] === 'approved' && !$is_author): ?>
+<h2>Plagiarism Review Committee Actions</h2>
+
+<?php if ($active_discussion): ?>
+    <p>There is an active plagiarism discussion for this publication.</p>
+    <p>Status: <strong><?php echo strtoupper(htmlspecialchars($active_discussion['status'])); ?></strong></p>
+    <p><a href="discussion_page.php?discussion_id=<?php echo $active_discussion['discussion_id']; ?>">View Discussion</a></p>
+<?php else: ?>
+    <h3>Report Plagiarism</h3>
+    <p>As a Plagiarism Review Committee member, you can initiate a plagiarism discussion for this publication.</p>
+    <form method="POST" action="../../backend/handlers/handle_committee.php">
+        <input type="hidden" name="action" value="create_discussion">
+        <input type="hidden" name="committee_id" value="<?php echo $plagiarism_committee_id; ?>">
+        <input type="hidden" name="pub_id" value="<?php echo $pub_id; ?>">
+        
+        <label>Discussion Title:</label><br>
+        <input type="text" name="title" required size="60" placeholder="e.g., Suspected plagiarism in '<?php echo htmlspecialchars($publication['title']); ?>'"><br><br>
+        
+        <label>Description of Plagiarism Concern:</label><br>
+        <textarea name="description" required rows="4" cols="60" placeholder="Describe the plagiarism concern, including any evidence or sources..."></textarea><br><br>
+        
+        <button type="submit">Start Plagiarism Discussion</button>
+    </form>
+<?php endif; ?>
+<hr>
+<?php endif; ?>
+
+<!-- Appeal Section (for blacklisted authors) -->
+<?php if ($can_appeal): ?>
+<h2>Appeal Blacklist Decision</h2>
+<p>Your content has been blacklisted for plagiarism. You may appeal this decision to an independent committee.</p>
+<form method="POST" action="../../backend/handlers/handle_committee.php">
+    <input type="hidden" name="action" value="create_appeal">
+    <input type="hidden" name="discussion_id" value="<?php echo $blacklisted_discussion['discussion_id']; ?>">
+    
+    <label>Reason for Appeal:</label><br>
+    <textarea name="appeal_reason" required rows="5" cols="60" placeholder="Explain why you believe this decision should be reversed..."></textarea><br><br>
+    
+    <button type="submit">Submit Appeal</button>
+</form>
+<hr>
+<?php endif; ?>
+
+<!-- Active Discussion Notice (for users who downloaded) -->
+<?php if ($has_downloaded && $active_discussion && in_array($active_discussion['status'], ['voting'])): ?>
+<h2>Plagiarism Vote in Progress</h2>
+<p>This publication is currently under review for plagiarism. As someone who downloaded this publication, you are eligible to vote.</p>
+<p><a href="discussion_page.php?discussion_id=<?php echo $active_discussion['discussion_id']; ?>">View Discussion and Vote</a></p>
+<hr>
+<?php endif; ?>
 
 <!-- Comments Section (only for approved publications) -->
 <?php if ($publication['moderation_status'] === 'approved'): ?>
@@ -249,7 +319,7 @@ if ($is_author) {
     <p>No comments yet.</p>
 <?php else: ?>
     <?php foreach ($comment_threads as $comment): ?>
-        <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0; background-color: #fafafa;">
+        <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0;">
             <p><strong><?php echo htmlspecialchars($comment['commenter_name']); ?></strong> 
                <small>(<?php echo htmlspecialchars($comment['created_at']); ?>)</small></p>
             <p><?php echo nl2br(htmlspecialchars($comment['comment_text'])); ?></p>
@@ -268,7 +338,7 @@ if ($is_author) {
             <!-- Display replies/author responses -->
             <?php if (!empty($comment['replies'])): ?>
                 <?php foreach ($comment['replies'] as $reply): ?>
-                    <div style="margin-left: 30px; border-left: 3px solid #007bff; padding: 10px; margin-top: 10px; background-color: #e8f4ff;">
+                    <div style="margin-left: 30px; border-left: 3px solid #007bff; padding: 10px; margin-top: 10px;">
                         <p><strong><?php echo htmlspecialchars($reply['commenter_name']); ?></strong>
                            <?php if ($reply['is_author_response']): ?>
                                <em>(Author Response)</em>

@@ -23,6 +23,15 @@ function ensure_tables_exist($pdo) {
     # Check if members table exists
     try {
         $pdo->query("SELECT 1 FROM members LIMIT 1");
+        
+        # Members table exists, but check if committee_memberships exists (for existing DBs)
+        try {
+            $pdo->query("SELECT 1 FROM committee_memberships LIMIT 1");
+        } catch (PDOException $e) {
+            # Committee voting tables don't exist, create them
+            create_committee_voting_tables($pdo);
+        }
+        
         return true; # Tables exist
     } catch (PDOException $e) {
         # Tables don't exist, create them
@@ -193,6 +202,99 @@ function ensure_tables_exist($pdo) {
             FOREIGN KEY (member_id) REFERENCES members(member_id),
             FOREIGN KEY (parent_comment_id) REFERENCES comments(comment_id)
         );
+
+        -- ============================================================================
+        -- COMMITTEE VOTING SYSTEM - Plagiarism Discussion and Appeal Tables
+        -- ============================================================================
+
+        -- Committee membership (members volunteer for committees)
+        CREATE TABLE IF NOT EXISTS committee_memberships
+        (
+            membership_id INT AUTO_INCREMENT PRIMARY KEY,
+            committee_id INT NOT NULL,
+            member_id INT NOT NULL,
+            joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            is_active BOOLEAN NOT NULL DEFAULT 1,
+            FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            UNIQUE KEY unique_committee_member (committee_id, member_id)
+        );
+
+        -- Plagiarism discussions initiated by committee members
+        CREATE TABLE IF NOT EXISTS plagiarism_discussions
+        (
+            discussion_id INT AUTO_INCREMENT PRIMARY KEY,
+            pub_id INT NOT NULL,
+            committee_id INT NOT NULL,
+            initiated_by INT NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            description TEXT NOT NULL,
+            status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            voting_started_at DATETIME NULL,
+            voting_ends_at DATETIME NULL,
+            voting_result VARCHAR(50) NULL,
+            FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+            FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+            FOREIGN KEY (initiated_by) REFERENCES members(member_id)
+        );
+
+        -- Discussion messages/posts
+        CREATE TABLE IF NOT EXISTS discussion_posts
+        (
+            post_id INT AUTO_INCREMENT PRIMARY KEY,
+            discussion_id INT NOT NULL,
+            member_id INT NOT NULL,
+            content TEXT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+            FOREIGN KEY (member_id) REFERENCES members(member_id)
+        );
+
+        -- Votes on plagiarism (by members who downloaded the publication)
+        CREATE TABLE IF NOT EXISTS plagiarism_votes
+        (
+            vote_id INT AUTO_INCREMENT PRIMARY KEY,
+            discussion_id INT NOT NULL,
+            member_id INT NOT NULL,
+            vote ENUM('blacklist', 'clear') NOT NULL,
+            voted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            UNIQUE KEY unique_vote (discussion_id, member_id)
+        );
+
+        -- Appeals by authors of blacklisted content
+        CREATE TABLE IF NOT EXISTS blacklist_appeals
+        (
+            appeal_id INT AUTO_INCREMENT PRIMARY KEY,
+            discussion_id INT NOT NULL,
+            author_id INT NOT NULL,
+            appeal_committee_id INT NOT NULL,
+            appeal_reason TEXT NOT NULL,
+            status ENUM('pending', 'granted', 'denied') NOT NULL DEFAULT 'pending',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            decided_at DATETIME NULL,
+            decision_reason TEXT NULL,
+            decided_by INT NULL,
+            FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+            FOREIGN KEY (author_id) REFERENCES members(member_id),
+            FOREIGN KEY (appeal_committee_id) REFERENCES committees(committee_id),
+            FOREIGN KEY (decided_by) REFERENCES members(member_id)
+        );
+
+        -- Appeal committee votes (for committee decision)
+        CREATE TABLE IF NOT EXISTS appeal_votes
+        (
+            appeal_vote_id INT AUTO_INCREMENT PRIMARY KEY,
+            appeal_id INT NOT NULL,
+            member_id INT NOT NULL,
+            vote ENUM('grant', 'deny') NOT NULL,
+            voted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (appeal_id) REFERENCES blacklist_appeals(appeal_id),
+            FOREIGN KEY (member_id) REFERENCES members(member_id),
+            UNIQUE KEY unique_appeal_vote (appeal_id, member_id)
+        );
         ";
         
         # Execute each statement separately
@@ -202,8 +304,121 @@ function ensure_tables_exist($pdo) {
                 $pdo->exec($statement);
             }
         }
+        
+        # Insert default committees
+        $pdo->exec("INSERT IGNORE INTO committees (committee_name, description) VALUES 
+            ('Plagiarism Review Committee', 'Committee responsible for reviewing and discussing potential plagiarism cases'),
+            ('Appeals Committee', 'Independent committee responsible for handling appeals from authors whose content has been blacklisted')");
+        
         return true;
     }
+}
+
+# Helper function to create committee voting tables for existing databases
+function create_committee_voting_tables($pdo) {
+    $committee_schema = "
+    -- Committee membership (members volunteer for committees)
+    CREATE TABLE IF NOT EXISTS committee_memberships
+    (
+        membership_id INT AUTO_INCREMENT PRIMARY KEY,
+        committee_id INT NOT NULL,
+        member_id INT NOT NULL,
+        joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        is_active BOOLEAN NOT NULL DEFAULT 1,
+        FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+        FOREIGN KEY (member_id) REFERENCES members(member_id),
+        UNIQUE KEY unique_committee_member (committee_id, member_id)
+    );
+
+    -- Plagiarism discussions initiated by committee members
+    CREATE TABLE IF NOT EXISTS plagiarism_discussions
+    (
+        discussion_id INT AUTO_INCREMENT PRIMARY KEY,
+        pub_id INT NOT NULL,
+        committee_id INT NOT NULL,
+        initiated_by INT NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        description TEXT NOT NULL,
+        status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        voting_started_at DATETIME NULL,
+        voting_ends_at DATETIME NULL,
+        voting_result VARCHAR(50) NULL,
+        FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+        FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+        FOREIGN KEY (initiated_by) REFERENCES members(member_id)
+    );
+
+    -- Discussion messages/posts
+    CREATE TABLE IF NOT EXISTS discussion_posts
+    (
+        post_id INT AUTO_INCREMENT PRIMARY KEY,
+        discussion_id INT NOT NULL,
+        member_id INT NOT NULL,
+        content TEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+        FOREIGN KEY (member_id) REFERENCES members(member_id)
+    );
+
+    -- Votes on plagiarism (by members who downloaded the publication)
+    CREATE TABLE IF NOT EXISTS plagiarism_votes
+    (
+        vote_id INT AUTO_INCREMENT PRIMARY KEY,
+        discussion_id INT NOT NULL,
+        member_id INT NOT NULL,
+        vote ENUM('blacklist', 'clear') NOT NULL,
+        voted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+        FOREIGN KEY (member_id) REFERENCES members(member_id),
+        UNIQUE KEY unique_vote (discussion_id, member_id)
+    );
+
+    -- Appeals by authors of blacklisted content
+    CREATE TABLE IF NOT EXISTS blacklist_appeals
+    (
+        appeal_id INT AUTO_INCREMENT PRIMARY KEY,
+        discussion_id INT NOT NULL,
+        author_id INT NOT NULL,
+        appeal_committee_id INT NOT NULL,
+        appeal_reason TEXT NOT NULL,
+        status ENUM('pending', 'granted', 'denied') NOT NULL DEFAULT 'pending',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        decided_at DATETIME NULL,
+        decision_reason TEXT NULL,
+        decided_by INT NULL,
+        FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+        FOREIGN KEY (author_id) REFERENCES members(member_id),
+        FOREIGN KEY (appeal_committee_id) REFERENCES committees(committee_id),
+        FOREIGN KEY (decided_by) REFERENCES members(member_id)
+    );
+
+    -- Appeal committee votes (for committee decision)
+    CREATE TABLE IF NOT EXISTS appeal_votes
+    (
+        appeal_vote_id INT AUTO_INCREMENT PRIMARY KEY,
+        appeal_id INT NOT NULL,
+        member_id INT NOT NULL,
+        vote ENUM('grant', 'deny') NOT NULL,
+        voted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (appeal_id) REFERENCES blacklist_appeals(appeal_id),
+        FOREIGN KEY (member_id) REFERENCES members(member_id),
+        UNIQUE KEY unique_appeal_vote (appeal_id, member_id)
+    );
+    ";
+    
+    # Execute each statement separately
+    $statements = array_filter(array_map('trim', explode(';', $committee_schema)));
+    foreach ($statements as $statement) {
+        if (!empty($statement)) {
+            $pdo->exec($statement);
+        }
+    }
+    
+    # Insert default committees
+    $pdo->exec("INSERT IGNORE INTO committees (committee_name, description) VALUES 
+        ('Plagiarism Review Committee', 'Committee responsible for reviewing and discussing potential plagiarism cases'),
+        ('Appeals Committee', 'Independent committee responsible for handling appeals from authors whose content has been blacklisted')");
 }
 
 # Ensure tables exist before proceeding

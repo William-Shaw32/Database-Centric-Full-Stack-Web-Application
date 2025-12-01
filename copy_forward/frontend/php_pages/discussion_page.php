@@ -1,0 +1,311 @@
+<?php
+/*
+Comp 353: Databases 
+Section F 
+Bipin C. Desai 
+Final Project
+Group 14 
+William Shaw (40251876) 
+William Picard (40190199) 
+Jeremy Jauffred (40150046) 
+*/
+?>
+
+<?php
+# This page shows a specific plagiarism discussion with posts and voting
+# IMPORTANT: Only accessible to members who downloaded the publication (during voting)
+# and committee members (during discussion phase)
+session_start(); 
+require_once "../../backend/db_config/db.php";
+require_once "../../backend/helpers/query_functions.php";
+require_once "../../backend/helpers/committee_functions.php";
+
+$success_message = $_SESSION['success_message'] ?? null;
+$error_message = $_SESSION['error_message'] ?? null;
+unset($_SESSION['success_message']);
+unset($_SESSION['error_message']);
+
+# Check if user is logged in
+if (!isset($_SESSION['member_id'])) {
+    header("Location: login_page.php?error=not_logged_in");
+    exit;
+}
+
+$member_id = $_SESSION['member_id'];
+$discussion_id = $_GET['discussion_id'] ?? null;
+
+if ($discussion_id === null) {
+    die("No discussion ID provided.");
+}
+
+# Process any expired voting periods first
+$expired = get_expired_voting_discussions($pdo);
+foreach ($expired as $exp) {
+    finalize_voting($pdo, $exp['discussion_id']);
+}
+
+# Get discussion details
+$discussion = get_discussion_by_id($pdo, $discussion_id);
+if (!$discussion) {
+    die("Discussion not found.");
+}
+
+# Check if user is a committee member
+$is_committee_member = is_committee_member($pdo, $discussion['committee_id'], $member_id);
+
+# Check if user has downloaded the publication (eligible to vote and view during voting)
+$has_downloaded = has_member_downloaded($pdo, $member_id, $discussion['pub_id']);
+
+# Check if user is the author of the publication
+$is_author = ($discussion['author_id'] == $member_id);
+
+# ACCESS CONTROL:
+# - Committee members can always view
+# - During voting: only members who downloaded can view
+# - Author can view (to see status and appeal if blacklisted)
+$can_access = false;
+if ($is_committee_member) {
+    $can_access = true;
+} elseif ($is_author) {
+    $can_access = true;
+} elseif ($has_downloaded && in_array($discussion['status'], ['voting', 'blacklisted', 'cleared', 'appealing', 'appeal_granted', 'appeal_denied'])) {
+    $can_access = true;
+}
+
+if (!$can_access) {
+    die("Access denied. Only committee members or members who downloaded this publication can view this discussion.");
+}
+
+# Check if user has already voted
+$has_voted = has_member_voted($pdo, $discussion_id, $member_id);
+
+# Get discussion posts
+$posts = get_discussion_posts($pdo, $discussion_id);
+
+# Get vote counts
+$votes = get_vote_counts($pdo, $discussion_id);
+
+# Get eligible voter count (members who downloaded)
+$eligible_count = count_eligible_voters($pdo, $discussion['pub_id']);
+
+# Check if voting is active and not expired
+$voting_active = ($discussion['status'] === 'voting' && strtotime($discussion['voting_ends_at']) > time());
+
+# Check if appeal exists
+$has_appeal = discussion_has_appeal($pdo, $discussion_id);
+
+# Calculate time remaining for voting
+$time_remaining = '';
+if ($voting_active) {
+    $ends = strtotime($discussion['voting_ends_at']);
+    $now = time();
+    $diff = $ends - $now;
+    $days = floor($diff / 86400);
+    $hours = floor(($diff % 86400) / 3600);
+    $time_remaining = "{$days} days, {$hours} hours remaining";
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Discussion: <?php echo htmlspecialchars($discussion['title']); ?> - CopyForward</title>
+    <meta charset="UTF-8">
+</head>
+
+<body>
+<h1>Plagiarism Discussion</h1>
+<h2><?php echo htmlspecialchars($discussion['title']); ?></h2>
+
+<table border="1" cellpadding="5">
+    <tr>
+        <td><strong>Publication:</strong></td>
+        <td><a href="view_pub_page.php?pub_id=<?php echo $discussion['pub_id']; ?>"><?php echo htmlspecialchars($discussion['pub_title']); ?></a> (ID: <?php echo $discussion['pub_id']; ?>)</td>
+    </tr>
+    <tr>
+        <td><strong>Author:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['author_name']); ?></td>
+    </tr>
+    <tr>
+        <td><strong>Committee:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['committee_name']); ?></td>
+    </tr>
+    <tr>
+        <td><strong>Initiated By:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['initiator_name']); ?></td>
+    </tr>
+    <tr>
+        <td><strong>Status:</strong></td>
+        <td><strong><?php echo strtoupper(htmlspecialchars($discussion['status'])); ?></strong></td>
+    </tr>
+    <tr>
+        <td><strong>Created:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['created_at']); ?></td>
+    </tr>
+    <?php if ($discussion['voting_started_at']): ?>
+    <tr>
+        <td><strong>Voting Started:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['voting_started_at']); ?></td>
+    </tr>
+    <tr>
+        <td><strong>Voting Ends:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['voting_ends_at']); ?>
+            <?php if ($voting_active): ?>
+                <br><em>(<?php echo $time_remaining; ?>)</em>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <?php endif; ?>
+    <?php if ($discussion['voting_result']): ?>
+    <tr>
+        <td><strong>Result:</strong></td>
+        <td><?php echo htmlspecialchars($discussion['voting_result']); ?></td>
+    </tr>
+    <?php endif; ?>
+</table>
+
+<h3>Plagiarism Concern Description</h3>
+<div style="border: 1px solid #ccc; padding: 10px;">
+    <?php echo nl2br(htmlspecialchars($discussion['description'])); ?>
+</div>
+
+<hr>
+
+<?php if ($discussion['status'] === 'blacklisted' && $is_author && !$has_appeal): ?>
+<h2>Appeal Blacklist Decision</h2>
+<p>Your content has been blacklisted. You may appeal this decision to an independent committee.</p>
+<form method="POST" action="../../backend/handlers/handle_committee.php">
+    <input type="hidden" name="action" value="create_appeal">
+    <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+    
+    <label>Reason for Appeal:</label><br>
+    <textarea name="appeal_reason" required rows="5" cols="60" placeholder="Explain why you believe this decision should be reversed..."></textarea><br><br>
+    
+    <button type="submit">Submit Appeal</button>
+</form>
+<hr>
+<?php endif; ?>
+
+<?php if ($has_appeal): ?>
+<p><strong>Note:</strong> An appeal has been submitted for this case.</p>
+<hr>
+<?php endif; ?>
+
+<h2>Voting Status</h2>
+<p><strong>Eligible Voters:</strong> <?php echo $eligible_count; ?> members (those who downloaded this publication)</p>
+
+<table border="1" cellpadding="5">
+    <tr>
+        <td><strong>Total Votes Cast:</strong></td>
+        <td><?php echo $votes['total_votes'] ?? 0; ?></td>
+    </tr>
+    <tr>
+        <td><strong>Votes to Blacklist:</strong></td>
+        <td><?php echo $votes['blacklist_votes'] ?? 0; ?></td>
+    </tr>
+    <tr>
+        <td><strong>Votes to Clear:</strong></td>
+        <td><?php echo $votes['clear_votes'] ?? 0; ?></td>
+    </tr>
+    <tr>
+        <td><strong>Required for Blacklist:</strong></td>
+        <td>Two-thirds (2/3) of votes cast</td>
+    </tr>
+</table>
+
+<?php 
+$total = $votes['total_votes'] ?? 0;
+$blacklist = $votes['blacklist_votes'] ?? 0;
+if ($total > 0) {
+    $required = ceil($total * 2 / 3);
+    $percentage = round(($blacklist / $total) * 100, 1);
+    echo "<p>Current blacklist percentage: {$percentage}% ({$blacklist}/{$total}). Need {$required} votes for blacklist.</p>";
+}
+?>
+
+<?php if ($voting_active): ?>
+    <?php if ($has_downloaded && !$has_voted && !$is_author): ?>
+    <h3>Cast Your Vote</h3>
+    <p>You have downloaded this publication and are eligible to vote.</p>
+    <form method="POST" action="../../backend/handlers/handle_committee.php">
+        <input type="hidden" name="action" value="cast_vote">
+        <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+        
+        <input type="radio" name="vote" value="blacklist" id="vote_blacklist" required>
+        <label for="vote_blacklist">Blacklist (plagiarism confirmed)</label><br>
+        
+        <input type="radio" name="vote" value="clear" id="vote_clear">
+        <label for="vote_clear">Clear (not plagiarism)</label><br><br>
+        
+        <button type="submit">Submit Vote</button>
+    </form>
+    <?php elseif ($has_voted): ?>
+    <p><strong>You have already voted on this discussion.</strong></p>
+    <?php elseif ($is_author): ?>
+    <p><strong>You cannot vote on discussions about your own content.</strong></p>
+    <?php elseif (!$has_downloaded): ?>
+    <p><strong>You must download this publication to be eligible to vote.</strong></p>
+    <?php endif; ?>
+<?php elseif ($discussion['status'] === 'discussion' && $is_committee_member): ?>
+<h3>Call for Vote</h3>
+<p>As a committee member, you can initiate voting on this discussion. Once voting starts, all members who have downloaded this publication will be able to view this discussion and cast their vote.</p>
+<form method="POST" action="../../backend/handlers/handle_committee.php">
+    <input type="hidden" name="action" value="start_voting">
+    <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+    
+    <label>Voting Period (days):</label>
+    <select name="voting_days">
+        <option value="3">3 days</option>
+        <option value="7" selected>7 days</option>
+        <option value="14">14 days</option>
+    </select><br><br>
+    
+    <button type="submit">Start Voting</button>
+</form>
+<?php endif; ?>
+
+<hr>
+
+<h2>Committee Discussion</h2>
+<p><em>Discussion posts are recorded by CFP and visible to committee members and eligible voters.</em></p>
+
+<?php if ($is_committee_member && in_array($discussion['status'], ['discussion', 'voting'])): ?>
+<h3>Add Discussion Post</h3>
+<form method="POST" action="../../backend/handlers/handle_committee.php">
+    <input type="hidden" name="action" value="add_post">
+    <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+    
+    <textarea name="content" required rows="4" cols="60" placeholder="Add your analysis or comments about this plagiarism case..."></textarea><br><br>
+    
+    <button type="submit">Post</button>
+</form>
+<hr>
+<?php endif; ?>
+
+<h3>Discussion Posts</h3>
+<?php if (empty($posts)): ?>
+<p>No discussion posts yet.</p>
+<?php else: ?>
+<?php foreach ($posts as $post): ?>
+<div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
+    <p><strong><?php echo htmlspecialchars($post['author_name']); ?></strong> 
+       <small>(<?php echo htmlspecialchars($post['created_at']); ?>)</small></p>
+    <p><?php echo nl2br(htmlspecialchars($post['content'])); ?></p>
+</div>
+<?php endforeach; ?>
+<?php endif; ?>
+
+<hr>
+
+<?php
+if ($success_message !== null)
+    echo "<p style='color: green;'>" . htmlspecialchars($success_message) . "</p>";
+if ($error_message !== null)
+    echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
+?>
+
+<a href="view_pub_page.php?pub_id=<?php echo $discussion['pub_id']; ?>">Back to Publication</a><br><br>
+<a href="committees_page.php">Back to Committees</a><br><br>
+<a href="home_page.php">Return to Home</a>
+</body>
+</html>

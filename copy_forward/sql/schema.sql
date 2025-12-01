@@ -112,51 +112,16 @@ CREATE TABLE download_Rel
     FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
--- Charities Entity (Children's charities maintained by CFP) - Must be created before donations
-CREATE TABLE charities
-(
-    charity_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
-    charity_name VARCHAR(255) UNIQUE NOT NULL,      -- Charity name
-    description TEXT NOT NULL,                       -- Charity description
-    is_approved BOOLEAN NOT NULL DEFAULT 1,          -- Whether charity is approved by CFP
-    suggested_by INT NULL,                           -- Member who suggested this charity (NULL if CFP-maintained)
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (suggested_by) REFERENCES members(member_id)
-);
-
--- Charity Suggestions (for members to suggest new charities)
-CREATE TABLE charity_suggestions
-(
-    suggestion_id INT AUTO_INCREMENT PRIMARY KEY,
-    charity_name VARCHAR(255) NOT NULL,
-    description TEXT NOT NULL,
-    suggested_by INT NOT NULL,
-    suggested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
-    reviewed_by INT NULL,
-    reviewed_at DATETIME NULL,
-    FOREIGN KEY (suggested_by) REFERENCES members(member_id),
-    FOREIGN KEY (reviewed_by) REFERENCES members(member_id)
-);
-
--- Donations Relation (with allocation percentages)
-CREATE TABLE donations
+-- Donations Relation
+CREATE TABLE IF NOT EXISTS donations
 (
     donation_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Primary key
     member_id INT NOT NULL,                                      -- Member who donated
     pub_id INT NOT NULL,                                         -- Publication that was donated to
-    amount DECIMAL(10, 2) NOT NULL,                              -- Total donation amount
-    charity_id INT NOT NULL,                                     -- Children's charity receiving donation
-    charity_percent DECIMAL(5, 2) NOT NULL,                      -- Percent to charity (minimum 60%)
-    cfp_percent DECIMAL(5, 2) NOT NULL,                          -- Percent to CFP
-    author_percent DECIMAL(5, 2) NOT NULL,                       -- Percent to author
-    charity_amount DECIMAL(10, 2) NOT NULL,                      -- Calculated amount to charity
-    cfp_amount DECIMAL(10, 2) NOT NULL,                          -- Calculated amount to CFP
-    author_amount DECIMAL(10, 2) NOT NULL,                       -- Calculated amount to author
+    amount DECIMAL(10, 2) NOT NULL,                              -- Donation amount
     donation_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Donation timestamp
     FOREIGN KEY (member_id) REFERENCES members(member_id),        -- Foreign key constraint
-    FOREIGN KEY (pub_id) REFERENCES publications(pub_id),         -- Foreign key constraint
-    FOREIGN KEY (charity_id) REFERENCES charities(charity_id)    -- Foreign key constraint
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id)         -- Foreign key constraint
 );
 
 -- Committees Entity
@@ -167,7 +132,7 @@ CREATE TABLE committees
     description TEXT NOT NULL                         -- Committee description
 );
 
--- Committee_members Relation
+-- Committee_members Relation (OLD - kept for compatibility)
 CREATE TABLE committee_members
 (
     member_id INT AUTO_INCREMENT PRIMARY KEY,   -- Primary key
@@ -175,6 +140,14 @@ CREATE TABLE committee_members
     join_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- Join timestamp
     FOREIGN KEY (committee_id) REFERENCES committees(committee_id),  -- Foreign key constraint
     FOREIGN KEY (member_id) REFERENCES members(member_id)           -- Foreign key constraint
+);
+
+-- Charities Entity
+CREATE TABLE charities
+(
+    charity_id INT AUTO_INCREMENT PRIMARY KEY,     -- Primary key
+    charity_name VARCHAR(255) UNIQUE NOT NULL,      -- Charity name
+    description TEXT NOT NULL                        -- Charity description
 );
 
 -- Comments Entity
@@ -192,3 +165,108 @@ CREATE TABLE comments
     FOREIGN KEY (member_id) REFERENCES members(member_id), -- linking comment to the member who post it
     FOREIGN KEY (parent_comment_id) REFERENCES comments(comment_id) -- allows sys. to identify which comment this one is replying to
 );
+
+
+-- ============================================================================
+-- COMMITTEE VOTING SYSTEM - Plagiarism Discussion and Appeal Tables
+-- ============================================================================
+
+-- Committee membership (members volunteer for committees)
+CREATE TABLE IF NOT EXISTS committee_memberships
+(
+    membership_id INT AUTO_INCREMENT PRIMARY KEY,
+    committee_id INT NOT NULL,
+    member_id INT NOT NULL,
+    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN NOT NULL DEFAULT 1,
+    
+    FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    UNIQUE KEY unique_committee_member (committee_id, member_id)
+);
+
+-- Plagiarism discussions initiated by committee members
+CREATE TABLE IF NOT EXISTS plagiarism_discussions
+(
+    discussion_id INT AUTO_INCREMENT PRIMARY KEY,
+    pub_id INT NOT NULL,                                        -- Publication being discussed
+    committee_id INT NOT NULL,                                  -- Committee handling this discussion
+    initiated_by INT NOT NULL,                                  -- Committee member who started discussion
+    title VARCHAR(255) NOT NULL,                                -- Discussion title
+    description TEXT NOT NULL,                                  -- Description of plagiarism concern
+    status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    voting_started_at DATETIME NULL,                            -- When voting period started
+    voting_ends_at DATETIME NULL,                               -- When voting period ends
+    voting_result VARCHAR(50) NULL,                             -- Result summary
+    
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id),
+    FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
+    FOREIGN KEY (initiated_by) REFERENCES members(member_id)
+);
+
+-- Discussion messages/posts
+CREATE TABLE IF NOT EXISTS discussion_posts
+(
+    post_id INT AUTO_INCREMENT PRIMARY KEY,
+    discussion_id INT NOT NULL,
+    member_id INT NOT NULL,                                     -- Committee member posting
+    content TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+    FOREIGN KEY (member_id) REFERENCES members(member_id)
+);
+
+-- Votes on plagiarism (by members who downloaded the publication)
+CREATE TABLE IF NOT EXISTS plagiarism_votes
+(
+    vote_id INT AUTO_INCREMENT PRIMARY KEY,
+    discussion_id INT NOT NULL,
+    member_id INT NOT NULL,                                     -- Voter (must have downloaded the pub)
+    vote ENUM('blacklist', 'clear') NOT NULL,                   -- Vote decision
+    voted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    UNIQUE KEY unique_vote (discussion_id, member_id)           -- One vote per member per discussion
+);
+
+-- Appeals by authors of blacklisted content
+CREATE TABLE IF NOT EXISTS blacklist_appeals
+(
+    appeal_id INT AUTO_INCREMENT PRIMARY KEY,
+    discussion_id INT NOT NULL,                                 -- Original discussion that led to blacklist
+    author_id INT NOT NULL,                                     -- Author appealing
+    appeal_committee_id INT NOT NULL,                           -- Independent committee handling appeal
+    appeal_reason TEXT NOT NULL,                                -- Author's appeal argument
+    status ENUM('pending', 'granted', 'denied') NOT NULL DEFAULT 'pending',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decided_at DATETIME NULL,
+    decision_reason TEXT NULL,                                  -- Committee's decision explanation
+    decided_by INT NULL,                                        -- Committee member who made decision
+    
+    FOREIGN KEY (discussion_id) REFERENCES plagiarism_discussions(discussion_id),
+    FOREIGN KEY (author_id) REFERENCES members(member_id),
+    FOREIGN KEY (appeal_committee_id) REFERENCES committees(committee_id),
+    FOREIGN KEY (decided_by) REFERENCES members(member_id)
+);
+
+-- Appeal committee votes (for committee decision)
+CREATE TABLE IF NOT EXISTS appeal_votes
+(
+    appeal_vote_id INT AUTO_INCREMENT PRIMARY KEY,
+    appeal_id INT NOT NULL,
+    member_id INT NOT NULL,                                     -- Committee member voting
+    vote ENUM('grant', 'deny') NOT NULL,
+    voted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (appeal_id) REFERENCES blacklist_appeals(appeal_id),
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    UNIQUE KEY unique_appeal_vote (appeal_id, member_id)
+);
+
+-- Insert default committees
+INSERT INTO committees (committee_name, description) VALUES 
+('Plagiarism Review Committee', 'Committee responsible for reviewing and discussing potential plagiarism cases'),
+('Appeals Committee', 'Independent committee responsible for handling appeals from authors whose content has been blacklisted');

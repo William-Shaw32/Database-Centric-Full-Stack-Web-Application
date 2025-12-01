@@ -17,6 +17,11 @@ if (session_status() === PHP_SESSION_NONE) {
 include __DIR__ . '/../db_config/db.php'; # Database connection
 require_once "../helpers/query_functions.php"; # Query functions
 
+# Include committee functions to check for blacklisted authors
+if (file_exists("../helpers/committee_functions.php")) {
+    require_once "../helpers/committee_functions.php";
+}
+
 if (!isset($_SESSION["member_id"])) {
     header("Location: ../../frontend/php_pages/login_page.php?error=not_logged_in");
     exit();
@@ -25,6 +30,13 @@ if (!isset($_SESSION["member_id"])) {
 # Check if user has ORCID (required to post, regardless of role)
 if (!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
     $_SESSION['error_message'] = "Need ORCID to upload publication.";
+    header("Location: ../../frontend/php_pages/pub_upload_page.php");
+    exit();
+}
+
+# Check if author is blacklisted for plagiarism (3+ offenses)
+if (function_exists('is_author_blacklisted') && is_author_blacklisted($pdo, $_SESSION['member_id'])) {
+    $_SESSION['error_message'] = "You are blacklisted for repeated plagiarism and cannot upload new publications.";
     header("Location: ../../frontend/php_pages/pub_upload_page.php");
     exit();
 }
