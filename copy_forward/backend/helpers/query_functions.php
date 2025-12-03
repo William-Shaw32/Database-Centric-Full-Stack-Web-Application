@@ -114,6 +114,107 @@ function is_matrix_expired($matrix_expires_at) {
     return strtotime($matrix_expires_at) < time();
 }
 
+// ============================================
+// MATRIX 2FA CONFIGURATION
+// ============================================
+
+// Flag to enable/disable 2FA for testing
+// Set to false to bypass matrix verification during login
+define('MATRIX_2FA_ENABLED', false);
+
+// ============================================
+// MATRIX 2FA VERIFICATION FUNCTIONS
+// ============================================
+
+// Get matrix character at a specific position (e.g., 'A3' returns character at row A, column 3)
+function get_matrix_char_at_position($matrix_code, $position) {
+    // Parse position (e.g., 'A3', 'B2', 'E5')
+    $position = strtoupper(trim($position));
+    if (strlen($position) < 2) {
+        return null;
+    }
+    
+    $row_letter = $position[0];
+    $col_number = intval(substr($position, 1));
+    
+    // Validate row (A-E = 0-4)
+    $row_map = ['A' => 0, 'B' => 1, 'C' => 2, 'D' => 3, 'E' => 4];
+    if (!isset($row_map[$row_letter])) {
+        return null;
+    }
+    $row_index = $row_map[$row_letter];
+    
+    // Validate column (1-5 = 0-4)
+    if ($col_number < 1 || $col_number > 5) {
+        return null;
+    }
+    $col_index = $col_number - 1;
+    
+    // Parse matrix (rows separated by newlines)
+    $rows = explode("\n", $matrix_code);
+    if (!isset($rows[$row_index])) {
+        return null;
+    }
+    
+    $row_chars = $rows[$row_index];
+    if (!isset($row_chars[$col_index])) {
+        return null;
+    }
+    
+    return $row_chars[$col_index];
+}
+
+// Generate random matrix positions for 2FA challenge (returns array of 3 positions)
+function generate_matrix_challenge() {
+    $positions = [];
+    $row_letters = ['A', 'B', 'C', 'D', 'E'];
+    $used_positions = [];
+    
+    // Generate 3 unique random positions
+    while (count($positions) < 3) {
+        $row = $row_letters[random_int(0, 4)];
+        $col = random_int(1, 5);
+        $pos = $row . $col;
+        
+        if (!in_array($pos, $used_positions)) {
+            $used_positions[] = $pos;
+            $positions[] = $pos;
+        }
+    }
+    
+    return $positions;
+}
+
+// Verify matrix challenge response
+function verify_matrix_challenge($matrix_code, $challenges, $responses) {
+    if (count($challenges) !== count($responses)) {
+        return false;
+    }
+    
+    foreach ($challenges as $index => $position) {
+        $expected = get_matrix_char_at_position($matrix_code, $position);
+        $provided = strtoupper(trim($responses[$index] ?? ''));
+        
+        if ($expected === null || $expected !== $provided) {
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+// Check if 2FA is enabled
+function is_matrix_2fa_enabled() {
+    return defined('MATRIX_2FA_ENABLED') && MATRIX_2FA_ENABLED === true;
+}
+
+// Get member's matrix code
+function get_member_matrix($pdo, $member_id) {
+    $stmt = $pdo->prepare("SELECT matrix_code, matrix_expires_at FROM members WHERE member_id = ?");
+    $stmt->execute([$member_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
 // Publication
 function create_publication($pdo, $author_id, $title, $topic, $content) {
     // Publications start with 'pending' status and need moderation
