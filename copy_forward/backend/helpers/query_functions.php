@@ -120,7 +120,7 @@ function is_matrix_expired($matrix_expires_at) {
 
 // Flag to enable/disable 2FA for testing
 // Set to false to bypass matrix verification during login
-define('MATRIX_2FA_ENABLED', true);
+define('MATRIX_2FA_ENABLED', false);
 
 // ============================================
 // MATRIX 2FA VERIFICATION FUNCTIONS
