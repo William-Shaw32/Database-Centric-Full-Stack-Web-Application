@@ -16,7 +16,6 @@ Jeremy Jauffred (40150046)
 session_start(); 
 require_once "../../backend/db_config/db.php";
 require_once "../../backend/helpers/query_functions.php";
-require_once "../../backend/helpers/committee_functions.php";
 
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;

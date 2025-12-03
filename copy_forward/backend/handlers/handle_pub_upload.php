@@ -17,11 +17,6 @@ if (session_status() === PHP_SESSION_NONE) {
 include __DIR__ . '/../db_config/db.php'; # Database connection
 require_once "../helpers/query_functions.php"; # Query functions
 
-# Include committee functions to check for blacklisted authors
-if (file_exists("../helpers/committee_functions.php")) {
-    require_once "../helpers/committee_functions.php";
-}
-
 if (!isset($_SESSION["member_id"])) {
     header("Location: ../../frontend/php_pages/login_page.php?error=not_logged_in");
     exit();

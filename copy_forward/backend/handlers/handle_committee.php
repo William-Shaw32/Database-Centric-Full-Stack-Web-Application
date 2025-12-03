@@ -18,7 +18,6 @@ Jeremy Jauffred (40150046)
 session_start(); 
 require_once "../db_config/db.php";
 require_once "../helpers/query_functions.php";
-require_once "../helpers/committee_functions.php";
 
 # Check if user is logged in
 if (!isset($_SESSION['member_id'])) {

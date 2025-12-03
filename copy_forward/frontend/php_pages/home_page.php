@@ -17,11 +17,6 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once "../../backend/db_config/db.php"; # Database connection
 require_once "../../backend/helpers/query_functions.php"; # Query functions
 
-# Include committee functions if available
-if (file_exists("../../backend/helpers/committee_functions.php")) {
-    require_once "../../backend/helpers/committee_functions.php";
-}
-
 $success_message = $_SESSION['success_message'] ?? null;
 $error_message = $_SESSION['error_message'] ?? null;
 unset($_SESSION['success_message']);

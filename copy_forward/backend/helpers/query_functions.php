@@ -372,128 +372,418 @@ function record_download($pdo, $member_id, $pub_id) {
     }
 }
 
-// Check if member has made a contribution in the past year
-function has_contributed_past_year($pdo, $member_id) {
-    try {
-        $stmt = $pdo->prepare("
-            SELECT COUNT(*) as count 
+// ============================================
+// ADMIN CRUD FUNCTIONS
+// ============================================
+
+// --- MEMBER MANAGEMENT ---
+
+// Get member details with donations for current year
+function get_member_details_with_donations($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT m.*, 
+               COALESCE(d.total_donations, 0) AS donations_this_year,
+               COALESCE(d.donation_count, 0) AS donation_count_this_year
+        FROM members m
+        LEFT JOIN (
+            SELECT member_id, 
+                   SUM(amount) AS total_donations, 
+                   COUNT(*) AS donation_count
             FROM donations 
-            WHERE member_id = ? 
-            AND donation_time >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
-        ");
-        $stmt->execute([$member_id]);
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $result['count'] > 0;
+            WHERE YEAR(donation_time) = YEAR(CURDATE())
+            GROUP BY member_id
+        ) d ON m.member_id = d.member_id
+        WHERE m.member_id = ?
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Get all members with their donation stats
+function get_all_members_with_donations($pdo) {
+    $stmt = $pdo->prepare("
+        SELECT m.member_id, m.pseudonym, m.email_address, m.role, m.orcid_id, 
+               m.full_name, m.organization, m.warning_count, m.created_at,
+               COALESCE(d.total_donations, 0) AS donations_this_year,
+               COALESCE(d.donation_count, 0) AS donation_count_this_year,
+               COALESCE(p.pub_count, 0) AS publication_count
+        FROM members m
+        LEFT JOIN (
+            SELECT member_id, 
+                   SUM(amount) AS total_donations, 
+                   COUNT(*) AS donation_count
+            FROM donations 
+            WHERE YEAR(donation_time) = YEAR(CURDATE())
+            GROUP BY member_id
+        ) d ON m.member_id = d.member_id
+        LEFT JOIN (
+            SELECT author_id, COUNT(*) AS pub_count
+            FROM publications
+            WHERE moderation_status = 'approved'
+            GROUP BY author_id
+        ) p ON m.member_id = p.author_id
+        ORDER BY m.created_at DESC
+    ");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Admin update member (full details)
+function admin_update_member($pdo, $member_id, $pseudonym, $email_address, $full_name, $organization, $address, $orcid_id, $role) {
+    $stmt = $pdo->prepare("
+        UPDATE members 
+        SET pseudonym = ?, email_address = ?, full_name = ?, organization = ?, 
+            address = ?, orcid_id = ?, role = ?
+        WHERE member_id = ?
+    ");
+    return $stmt->execute([$pseudonym, $email_address, $full_name, $organization, $address, $orcid_id, $role, $member_id]);
+}
+
+// Admin create member
+function admin_create_member($pdo, $pseudonym, $email_address, $password, $full_name, $organization, $address, $recovery_email, $orcid_id, $role) {
+    $password_hash = password_hash($password, PASSWORD_DEFAULT);
+    $matrix_code = generate_matrix_code();
+    $matrix_expires_at = get_matrix_expiry();
+    
+    $stmt = $pdo->prepare("
+        INSERT INTO members (pseudonym, email_address, password_hash, full_name, organization, 
+                            address, recovery_email, orcid_id, role, matrix_code, matrix_expires_at) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+    return $stmt->execute([$pseudonym, $email_address, $password_hash, $full_name, $organization, 
+                          $address, $recovery_email, $orcid_id, $role, $matrix_code, $matrix_expires_at]);
+}
+
+// --- COMMITTEE MANAGEMENT ---
+
+// Get all committees with member counts (admin version)
+function get_all_committees_with_counts($pdo) {
+    $stmt = $pdo->prepare("
+        SELECT c.*, 
+               COALESCE(cm.member_count, 0) AS member_count
+        FROM committees c
+        LEFT JOIN (
+            SELECT committee_id, COUNT(*) AS member_count
+            FROM committee_members
+            GROUP BY committee_id
+        ) cm ON c.committee_id = cm.committee_id
+        ORDER BY c.committee_name
+    ");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get committee members for admin (with email)
+function get_committee_members_admin($pdo, $committee_id) {
+    $stmt = $pdo->prepare("
+        SELECT m.member_id, m.pseudonym, m.email_address, cm.join_time
+        FROM committee_members cm
+        JOIN members m ON cm.member_id = m.member_id
+        WHERE cm.committee_id = ?
+        ORDER BY cm.join_time DESC
+    ");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Add member to committee (admin)
+function add_member_to_committee($pdo, $member_id, $committee_id) {
+    try {
+        $stmt = $pdo->prepare("INSERT INTO committee_members (member_id, committee_id) VALUES (?, ?)");
+        return $stmt->execute([$member_id, $committee_id]);
     } catch (PDOException $e) {
         return false;
     }
 }
 
-// Get the number of downloads by a member in the past 7 days
-function get_downloads_past_week($pdo, $member_id) {
+// Remove member from committee (admin)
+function remove_member_from_committee($pdo, $member_id, $committee_id) {
+    $stmt = $pdo->prepare("DELETE FROM committee_members WHERE member_id = ? AND committee_id = ?");
+    return $stmt->execute([$member_id, $committee_id]);
+}
+
+// --- CHARITY MANAGEMENT ---
+
+// Get all charities
+function get_all_charities($pdo) {
+    $stmt = $pdo->prepare("SELECT * FROM charities ORDER BY charity_name");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get charity by ID
+function get_charity_by_id($pdo, $charity_id) {
+    $stmt = $pdo->prepare("SELECT * FROM charities WHERE charity_id = ?");
+    $stmt->execute([$charity_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// --- PUBLICATION MANAGEMENT (Admin view) ---
+
+// Get all publications by a specific author/member
+function get_publications_by_member($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT p.*, 
+               COALESCE(d.download_count, 0) AS download_count,
+               COALESCE(dn.total_donations, 0) AS total_donations,
+               COALESCE(c.comment_count, 0) AS comment_count
+        FROM publications p
+        LEFT JOIN (
+            SELECT pub_id, COUNT(*) AS download_count
+            FROM download_Rel
+            GROUP BY pub_id
+        ) d ON p.pub_id = d.pub_id
+        LEFT JOIN (
+            SELECT pub_id, SUM(amount) AS total_donations
+            FROM donations
+            GROUP BY pub_id
+        ) dn ON p.pub_id = dn.pub_id
+        LEFT JOIN (
+            SELECT pub_id, COUNT(*) AS comment_count
+            FROM comments
+            GROUP BY pub_id
+        ) c ON p.pub_id = c.pub_id
+        WHERE p.author_id = ?
+        ORDER BY p.upload_time DESC
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get all publications with stats (for admin overview)
+function get_all_publications_with_stats($pdo) {
+    $stmt = $pdo->prepare("
+        SELECT p.*, m.pseudonym AS author_name,
+               COALESCE(d.download_count, 0) AS download_count,
+               COALESCE(dn.total_donations, 0) AS total_donations,
+               COALESCE(c.comment_count, 0) AS comment_count
+        FROM publications p
+        LEFT JOIN members m ON p.author_id = m.member_id
+        LEFT JOIN (
+            SELECT pub_id, COUNT(*) AS download_count
+            FROM download_Rel
+            GROUP BY pub_id
+        ) d ON p.pub_id = d.pub_id
+        LEFT JOIN (
+            SELECT pub_id, SUM(amount) AS total_donations
+            FROM donations
+            GROUP BY pub_id
+        ) dn ON p.pub_id = dn.pub_id
+        LEFT JOIN (
+            SELECT pub_id, COUNT(*) AS comment_count
+            FROM comments
+            GROUP BY pub_id
+        ) c ON p.pub_id = c.pub_id
+        ORDER BY p.upload_time DESC
+    ");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Admin delete publication
+function admin_delete_publication($pdo, $pub_id) {
+    // First delete related records
     try {
-        $stmt = $pdo->prepare("
-            SELECT COUNT(*) as count 
-            FROM download_Rel 
-            WHERE member_id = ? 
-            AND download_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-        ");
-        $stmt->execute([$member_id]);
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-        return (int)$result['count'];
+        $pdo->beginTransaction();
+        
+        // Delete comments
+        $stmt = $pdo->prepare("DELETE FROM comments WHERE pub_id = ?");
+        $stmt->execute([$pub_id]);
+        
+        // Delete downloads
+        $stmt = $pdo->prepare("DELETE FROM download_Rel WHERE pub_id = ?");
+        $stmt->execute([$pub_id]);
+        
+        // Delete donations
+        $stmt = $pdo->prepare("DELETE FROM donations WHERE pub_id = ?");
+        $stmt->execute([$pub_id]);
+        
+        // Delete publication updates
+        $stmt = $pdo->prepare("DELETE FROM publication_updates WHERE pub_id = ?");
+        $stmt->execute([$pub_id]);
+        
+        // Update derived publications to remove reference
+        $stmt = $pdo->prepare("UPDATE publications SET derived_from_pub_id = NULL WHERE derived_from_pub_id = ?");
+        $stmt->execute([$pub_id]);
+        
+        // Delete the publication
+        $stmt = $pdo->prepare("DELETE FROM publications WHERE pub_id = ?");
+        $stmt->execute([$pub_id]);
+        
+        $pdo->commit();
+        return true;
     } catch (PDOException $e) {
-        return 0;
+        $pdo->rollBack();
+        return false;
     }
 }
 
-// Get the number of downloads by a member today
-function get_downloads_today($pdo, $member_id) {
-    try {
-        $stmt = $pdo->prepare("
-            SELECT COUNT(*) as count 
-            FROM download_Rel 
-            WHERE member_id = ? 
-            AND DATE(download_time) = CURDATE()
-        ");
-        $stmt->execute([$member_id]);
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-        return (int)$result['count'];
-    } catch (PDOException $e) {
-        return 0;
-    }
+// Admin update publication
+function admin_update_publication($pdo, $pub_id, $title, $topic, $content, $moderation_status) {
+    $stmt = $pdo->prepare("UPDATE publications SET title = ?, topic = ?, content = ?, moderation_status = ? WHERE pub_id = ?");
+    return $stmt->execute([$title, $topic, $content, $moderation_status, $pub_id]);
 }
 
-// Check if member can download (based on contribution status and download limits)
-function can_member_download($pdo, $member_id) {
-    $has_contributed = has_contributed_past_year($pdo, $member_id);
-    
-    if ($has_contributed) {
-        // Contributors can download one item per day
-        $downloads_today = get_downloads_today($pdo, $member_id);
-        return $downloads_today < 1;
-    } else {
-        // Non-contributors can download one item per week
-        $downloads_this_week = get_downloads_past_week($pdo, $member_id);
-        return $downloads_this_week < 1;
-    }
+// --- DONATION STATS ---
+
+// Get member's donation history
+function get_member_donation_history($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT d.*, p.title AS publication_title, m.pseudonym AS author_name
+        FROM donations d
+        JOIN publications p ON d.pub_id = p.pub_id
+        JOIN members m ON p.author_id = m.member_id
+        WHERE d.member_id = ?
+        ORDER BY d.donation_time DESC
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Get download limit info for display
+// Get donations received by a member (as author)
+function get_donations_received_by_member($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT d.*, p.title AS publication_title, donor.pseudonym AS donor_name
+        FROM donations d
+        JOIN publications p ON d.pub_id = p.pub_id
+        JOIN members donor ON d.member_id = donor.member_id
+        WHERE p.author_id = ?
+        ORDER BY d.donation_time DESC
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// ============================================
+// DOWNLOAD LIMIT FUNCTIONS
+// ============================================
+
+// Check if member has contributed (donated) in the past year
+function has_contributed_past_year($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT 1 FROM donations 
+        WHERE member_id = ? 
+        AND donation_time >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+        LIMIT 1
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetch() !== false;
+}
+
+// Get download limit info for a member
+// Contributors: 1 download per day
+// Non-contributors: 1 download per 7 days
 function get_download_limit_info($pdo, $member_id) {
     $has_contributed = has_contributed_past_year($pdo, $member_id);
-    $downloads_today = get_downloads_today($pdo, $member_id);
-    $downloads_this_week = get_downloads_past_week($pdo, $member_id);
+    
+    // Determine the time window based on contribution status
+    if ($has_contributed) {
+        // Contributors: 1 per day
+        $time_window = 'INTERVAL 1 DAY';
+        $limit = 1;
+        $period = 'day';
+    } else {
+        // Non-contributors: 1 per 7 days
+        $time_window = 'INTERVAL 7 DAY';
+        $limit = 1;
+        $period = 'week';
+    }
+    
+    // Count downloads in the time window
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) AS download_count 
+        FROM download_Rel 
+        WHERE member_id = ? 
+        AND download_time >= DATE_SUB(NOW(), $time_window)
+    ");
+    $stmt->execute([$member_id]);
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+    $downloads_in_period = $result['download_count'];
     
     return [
         'has_contributed' => $has_contributed,
-        'downloads_today' => $downloads_today,
-        'downloads_this_week' => $downloads_this_week,
-        'can_download' => can_member_download($pdo, $member_id),
-        'limit_type' => $has_contributed ? 'daily' : 'weekly',
-        'limit_amount' => 1,
-        'remaining' => $has_contributed ? (1 - $downloads_today) : (1 - $downloads_this_week)
+        'limit' => $limit,
+        'period' => $period,
+        'downloads_in_period' => $downloads_in_period,
+        'remaining' => max(0, $limit - $downloads_in_period),
+        'can_download' => $downloads_in_period < $limit
     ];
 }
 
-// Get all approved charities
+// ============================================
+// CHARITY FUNCTIONS
+// ============================================
+
+// Get approved charities for donation selection
 function get_approved_charities($pdo) {
-    try {
-        $stmt = $pdo->prepare("SELECT * FROM charities WHERE is_approved = 1 ORDER BY charity_name");
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        return [];
-    }
+    $stmt = $pdo->prepare("SELECT * FROM charities WHERE is_approved = 1 ORDER BY charity_name");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
+// Suggest a new charity
+function suggest_charity($pdo, $charity_name, $description, $suggested_by) {
+    $stmt = $pdo->prepare("INSERT INTO charity_suggestions (charity_name, description, suggested_by) VALUES (?, ?, ?)");
+    return $stmt->execute([$charity_name, $description, $suggested_by]);
+}
+
+// Get pending charity suggestions (for moderators)
+function get_pending_charity_suggestions($pdo) {
+    $stmt = $pdo->prepare("
+        SELECT cs.*, m.pseudonym AS suggester_name
+        FROM charity_suggestions cs
+        LEFT JOIN members m ON cs.suggested_by = m.member_id
+        WHERE cs.status = 'pending'
+        ORDER BY cs.suggested_at ASC
+    ");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Approve a charity suggestion
+function approve_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
+    // Get suggestion details
+    $stmt = $pdo->prepare("SELECT * FROM charity_suggestions WHERE suggestion_id = ?");
+    $stmt->execute([$suggestion_id]);
+    $suggestion = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    if (!$suggestion) {
+        return false;
+    }
+    
+    // Create the charity
+    $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description, suggested_by) VALUES (?, ?, ?)");
+    $result = $stmt->execute([$suggestion['charity_name'], $suggestion['description'], $suggestion['suggested_by']]);
+    
+    if ($result) {
+        // Update suggestion status
+        $stmt = $pdo->prepare("UPDATE charity_suggestions SET status = 'approved', reviewed_by = ?, reviewed_at = NOW() WHERE suggestion_id = ?");
+        $stmt->execute([$reviewed_by, $suggestion_id]);
+    }
+    
+    return $result;
+}
+
+// Reject a charity suggestion
+function reject_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
+    $stmt = $pdo->prepare("UPDATE charity_suggestions SET status = 'rejected', reviewed_by = ?, reviewed_at = NOW() WHERE suggestion_id = ?");
+    return $stmt->execute([$reviewed_by, $suggestion_id]);
+}
+
+// ============================================
+// DONATION FUNCTIONS
+// ============================================
 
 // Create a donation with allocation
 function create_donation($pdo, $member_id, $pub_id, $amount, $charity_id, $charity_percent, $cfp_percent, $author_percent) {
-    // Validate percentages
-    if ($charity_percent < 60) {
-        return ['success' => false, 'error' => 'Charity percentage must be at least 60%'];
-    }
-    
-    $total_percent = $charity_percent + $cfp_percent + $author_percent;
-    if (abs($total_percent - 100) > 0.01) {
-        return ['success' => false, 'error' => 'Percentages must sum to 100%'];
-    }
-    
-    // Calculate amounts
-    $charity_amount = round($amount * ($charity_percent / 100), 2);
-    $cfp_amount = round($amount * ($cfp_percent / 100), 2);
-    $author_amount = round($amount * ($author_percent / 100), 2);
-    
-    // Adjust for rounding errors
-    $total_calculated = $charity_amount + $cfp_amount + $author_amount;
-    if ($total_calculated != $amount) {
-        $charity_amount += ($amount - $total_calculated);
-    }
-    
     try {
+        // Calculate amounts
+        $charity_amount = round($amount * ($charity_percent / 100), 2);
+        $cfp_amount = round($amount * ($cfp_percent / 100), 2);
+        $author_amount = round($amount * ($author_percent / 100), 2);
+        
         $stmt = $pdo->prepare("
-            INSERT INTO donations 
-            (member_id, pub_id, amount, charity_id, charity_percent, cfp_percent, author_percent, 
-             charity_amount, cfp_amount, author_amount) 
+            INSERT INTO donations (member_id, pub_id, amount, charity_id, charity_percent, cfp_percent, author_percent, charity_amount, cfp_amount, author_amount) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $result = $stmt->execute([
@@ -502,116 +792,483 @@ function create_donation($pdo, $member_id, $pub_id, $amount, $charity_id, $chari
             $charity_amount, $cfp_amount, $author_amount
         ]);
         
-        return ['success' => $result, 'error' => null];
+        return ['success' => $result];
     } catch (PDOException $e) {
-        return ['success' => false, 'error' => 'Database error: ' . $e->getMessage()];
+        return ['success' => false, 'error' => $e->getMessage()];
     }
 }
 
-// Suggest a new charity
-function suggest_charity($pdo, $charity_name, $description, $suggested_by) {
-    try {
-        $stmt = $pdo->prepare("INSERT INTO charity_suggestions (charity_name, description, suggested_by) VALUES (?, ?, ?)");
-        return $stmt->execute([$charity_name, $description, $suggested_by]);
-    } catch (PDOException $e) {
-        return false;
-    }
+// ============================================
+// COMMITTEE VOTING SYSTEM FUNCTIONS
+// ============================================
+
+// Get all committees
+function get_all_committees($pdo) {
+    $stmt = $pdo->prepare("SELECT * FROM committees ORDER BY committee_name");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Get pending charity suggestions (for admins)
-function get_pending_charity_suggestions($pdo) {
-    try {
-        $stmt = $pdo->prepare("
-            SELECT cs.*, m.pseudonym as suggester_name 
-            FROM charity_suggestions cs
-            LEFT JOIN members m ON cs.suggested_by = m.member_id
-            WHERE cs.status = 'pending'
-            ORDER BY cs.suggested_at ASC
-        ");
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        return [];
-    }
+// Get committee by ID
+function get_committee_by_id($pdo, $committee_id) {
+    $stmt = $pdo->prepare("SELECT * FROM committees WHERE committee_id = ?");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
-// Approve charity suggestion
-function approve_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
-    try {
-        // Get suggestion details
-        $stmt = $pdo->prepare("SELECT * FROM charity_suggestions WHERE suggestion_id = ?");
-        $stmt->execute([$suggestion_id]);
-        $suggestion = $stmt->fetch(PDO::FETCH_ASSOC);
-        
-        if (!$suggestion) {
-            return false;
+// Check if member is in a committee
+function is_committee_member($pdo, $committee_id, $member_id) {
+    $stmt = $pdo->prepare("SELECT 1 FROM committee_memberships WHERE committee_id = ? AND member_id = ? AND is_active = 1");
+    $stmt->execute([$committee_id, $member_id]);
+    return $stmt->fetch() !== false;
+}
+
+// Join a committee (volunteer)
+function join_committee($pdo, $committee_id, $member_id) {
+    // Check if already a member
+    $stmt = $pdo->prepare("SELECT membership_id, is_active FROM committee_memberships WHERE committee_id = ? AND member_id = ?");
+    $stmt->execute([$committee_id, $member_id]);
+    $existing = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    if ($existing) {
+        if ($existing['is_active']) {
+            return false; // Already active member
         }
-        
-        // Add to charities table
-        $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description, is_approved, suggested_by) VALUES (?, ?, 1, ?)");
-        $stmt->execute([$suggestion['charity_name'], $suggestion['description'], $suggestion['suggested_by']]);
-        
-        // Update suggestion status
-        $stmt = $pdo->prepare("UPDATE charity_suggestions SET status = 'approved', reviewed_by = ?, reviewed_at = NOW() WHERE suggestion_id = ?");
-        return $stmt->execute([$reviewed_by, $suggestion_id]);
-    } catch (PDOException $e) {
+        // Reactivate membership
+        $stmt = $pdo->prepare("UPDATE committee_memberships SET is_active = 1, joined_at = NOW() WHERE membership_id = ?");
+        return $stmt->execute([$existing['membership_id']]);
+    }
+    
+    $stmt = $pdo->prepare("INSERT INTO committee_memberships (committee_id, member_id) VALUES (?, ?)");
+    return $stmt->execute([$committee_id, $member_id]);
+}
+
+// Leave a committee
+function leave_committee($pdo, $committee_id, $member_id) {
+    $stmt = $pdo->prepare("UPDATE committee_memberships SET is_active = 0 WHERE committee_id = ? AND member_id = ?");
+    return $stmt->execute([$committee_id, $member_id]);
+}
+
+// Get member's committees
+function get_member_committees($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT c.*, cm.joined_at 
+        FROM committees c 
+        JOIN committee_memberships cm ON c.committee_id = cm.committee_id 
+        WHERE cm.member_id = ? AND cm.is_active = 1
+        ORDER BY c.committee_name
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get committee members
+function get_committee_members($pdo, $committee_id) {
+    $stmt = $pdo->prepare("
+        SELECT m.member_id, m.pseudonym, cm.joined_at 
+        FROM members m 
+        JOIN committee_memberships cm ON m.member_id = cm.member_id 
+        WHERE cm.committee_id = ? AND cm.is_active = 1
+        ORDER BY cm.joined_at
+    ");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Create plagiarism discussion
+function create_plagiarism_discussion($pdo, $pub_id, $committee_id, $initiated_by, $title, $description) {
+    $stmt = $pdo->prepare("INSERT INTO plagiarism_discussions (pub_id, committee_id, initiated_by, title, description) VALUES (?, ?, ?, ?, ?)");
+    return $stmt->execute([$pub_id, $committee_id, $initiated_by, $title, $description]);
+}
+
+// Get discussion by ID
+function get_discussion_by_id($pdo, $discussion_id) {
+    $stmt = $pdo->prepare("
+        SELECT pd.*, p.title AS pub_title, p.author_id, m.pseudonym AS initiator_name, c.committee_name,
+               author.pseudonym AS author_name
+        FROM plagiarism_discussions pd
+        JOIN publications p ON pd.pub_id = p.pub_id
+        JOIN members m ON pd.initiated_by = m.member_id
+        JOIN members author ON p.author_id = author.member_id
+        JOIN committees c ON pd.committee_id = c.committee_id
+        WHERE pd.discussion_id = ?
+    ");
+    $stmt->execute([$discussion_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Get all discussions for a committee
+function get_committee_discussions($pdo, $committee_id) {
+    $stmt = $pdo->prepare("
+        SELECT pd.*, p.title AS pub_title, m.pseudonym AS initiator_name
+        FROM plagiarism_discussions pd
+        JOIN publications p ON pd.pub_id = p.pub_id
+        JOIN members m ON pd.initiated_by = m.member_id
+        WHERE pd.committee_id = ?
+        ORDER BY pd.created_at DESC
+    ");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Add post to discussion
+function add_discussion_post($pdo, $discussion_id, $member_id, $content) {
+    $stmt = $pdo->prepare("INSERT INTO discussion_posts (discussion_id, member_id, content) VALUES (?, ?, ?)");
+    return $stmt->execute([$discussion_id, $member_id, $content]);
+}
+
+// Get discussion posts
+function get_discussion_posts($pdo, $discussion_id) {
+    $stmt = $pdo->prepare("
+        SELECT dp.*, m.pseudonym AS author_name
+        FROM discussion_posts dp
+        JOIN members m ON dp.member_id = m.member_id
+        WHERE dp.discussion_id = ?
+        ORDER BY dp.created_at ASC
+    ");
+    $stmt->execute([$discussion_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Start voting on a discussion (committee members can call for vote)
+function start_discussion_voting($pdo, $discussion_id, $voting_days = 7) {
+    $voting_ends = date('Y-m-d H:i:s', strtotime("+{$voting_days} days"));
+    $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = 'voting', voting_started_at = NOW(), voting_ends_at = ? WHERE discussion_id = ?");
+    return $stmt->execute([$voting_ends, $discussion_id]);
+}
+
+// Cast vote on plagiarism discussion
+function cast_plagiarism_vote($pdo, $discussion_id, $member_id, $vote) {
+    // Check if already voted
+    $stmt = $pdo->prepare("SELECT 1 FROM plagiarism_votes WHERE discussion_id = ? AND member_id = ?");
+    $stmt->execute([$discussion_id, $member_id]);
+    if ($stmt->fetch()) {
+        return false; // Already voted
+    }
+    
+    $stmt = $pdo->prepare("INSERT INTO plagiarism_votes (discussion_id, member_id, vote) VALUES (?, ?, ?)");
+    return $stmt->execute([$discussion_id, $member_id, $vote]);
+}
+
+// Get votes for a discussion
+function get_discussion_votes($pdo, $discussion_id) {
+    $stmt = $pdo->prepare("
+        SELECT pv.*, m.pseudonym AS voter_name
+        FROM plagiarism_votes pv
+        JOIN members m ON pv.member_id = m.member_id
+        WHERE pv.discussion_id = ?
+        ORDER BY pv.voted_at
+    ");
+    $stmt->execute([$discussion_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get vote counts
+function get_vote_counts($pdo, $discussion_id) {
+    $stmt = $pdo->prepare("
+        SELECT 
+            SUM(CASE WHEN vote = 'blacklist' THEN 1 ELSE 0 END) AS blacklist_votes,
+            SUM(CASE WHEN vote = 'clear' THEN 1 ELSE 0 END) AS clear_votes,
+            COUNT(*) AS total_votes
+        FROM plagiarism_votes
+        WHERE discussion_id = ?
+    ");
+    $stmt->execute([$discussion_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Check if member has voted
+function has_member_voted($pdo, $discussion_id, $member_id) {
+    $stmt = $pdo->prepare("SELECT 1 FROM plagiarism_votes WHERE discussion_id = ? AND member_id = ?");
+    $stmt->execute([$discussion_id, $member_id]);
+    return $stmt->fetch() !== false;
+}
+
+// Get eligible voters (members who downloaded the publication)
+function get_eligible_voters($pdo, $pub_id) {
+    $stmt = $pdo->prepare("
+        SELECT DISTINCT m.member_id, m.pseudonym
+        FROM members m
+        JOIN download_Rel d ON m.member_id = d.member_id
+        WHERE d.pub_id = ?
+    ");
+    $stmt->execute([$pub_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Count eligible voters
+function count_eligible_voters($pdo, $pub_id) {
+    $stmt = $pdo->prepare("SELECT COUNT(DISTINCT member_id) AS count FROM download_Rel WHERE pub_id = ?");
+    $stmt->execute([$pub_id]);
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $result['count'] ?? 0;
+}
+
+// Finalize voting (check results and update status)
+function finalize_voting($pdo, $discussion_id) {
+    $discussion = get_discussion_by_id($pdo, $discussion_id);
+    if (!$discussion || $discussion['status'] !== 'voting') {
         return false;
     }
+    
+    $votes = get_vote_counts($pdo, $discussion_id);
+    $total = $votes['total_votes'];
+    $blacklist = $votes['blacklist_votes'];
+    
+    // Two-thirds majority required for blacklist
+    $required = ceil($total * 2 / 3);
+    
+    if ($blacklist >= $required && $total > 0) {
+        // Blacklist the publication
+        $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = 'blacklisted', voting_result = ? WHERE discussion_id = ?");
+        $result_msg = "Blacklisted: {$blacklist}/{$total} votes ({$required} required)";
+        $stmt->execute([$result_msg, $discussion_id]);
+        
+        // Mark publication as rejected due to plagiarism
+        $stmt = $pdo->prepare("UPDATE publications SET moderation_status = 'rejected', rejection_reason = 'Blacklisted for plagiarism by community vote' WHERE pub_id = ?");
+        $stmt->execute([$discussion['pub_id']]);
+        
+        // Issue warning to author
+        issue_warning($pdo, $discussion['author_id'], 'publication', $discussion['pub_id'], 'Content blacklisted for plagiarism by community vote', $discussion['initiated_by']);
+        
+        // Check if author has 3 or more plagiarism blacklists - if so, blacklist the author
+        check_and_blacklist_author($pdo, $discussion['author_id']);
+        
+        return 'blacklisted';
+    } else {
+        // Clear the publication
+        $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = 'cleared', voting_result = ? WHERE discussion_id = ?");
+        $result_msg = "Cleared: {$blacklist}/{$total} votes for blacklist ({$required} required)";
+        $stmt->execute([$result_msg, $discussion_id]);
+        
+        return 'cleared';
+    }
 }
 
-// Reject charity suggestion
-function reject_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
-    try {
-        $stmt = $pdo->prepare("UPDATE charity_suggestions SET status = 'rejected', reviewed_by = ?, reviewed_at = NOW() WHERE suggestion_id = ?");
-        return $stmt->execute([$reviewed_by, $suggestion_id]);
-    } catch (PDOException $e) {
+// Count how many times an author has been blacklisted for plagiarism
+function count_author_plagiarism_blacklists($pdo, $author_id) {
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) AS count
+        FROM plagiarism_discussions pd
+        JOIN publications p ON pd.pub_id = p.pub_id
+        WHERE p.author_id = ? 
+        AND pd.status IN ('blacklisted', 'appeal_denied')
+    ");
+    $stmt->execute([$author_id]);
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $result['count'] ?? 0;
+}
+
+// Check if author should be blacklisted (3+ plagiarism strikes) and take action
+function check_and_blacklist_author($pdo, $author_id) {
+    $blacklist_count = count_author_plagiarism_blacklists($pdo, $author_id);
+    
+    if ($blacklist_count >= 3) {
+        // Blacklist the author - change role to 'member' and suspend all their work
+        
+        // Update author's role to 'member' (removes author privileges)
+        $stmt = $pdo->prepare("UPDATE members SET role = 'member' WHERE member_id = ? AND role = 'author'");
+        $stmt->execute([$author_id]);
+        
+        // Suspend all their publications (set to rejected)
+        $stmt = $pdo->prepare("
+            UPDATE publications 
+            SET moderation_status = 'rejected', 
+                rejection_reason = 'Author blacklisted for repeated plagiarism (3+ offenses). All work suspended.'
+            WHERE author_id = ? AND moderation_status = 'approved'
+        ");
+        $stmt->execute([$author_id]);
+        
+        // Issue a final warning
+        $stmt = $pdo->prepare("
+            INSERT INTO content_warnings (member_id, content_type, content_id, reason, issued_by)
+            VALUES (?, 'publication', 0, 'You have been blacklisted for repeated plagiarism (3 offenses). All your work has been suspended and you are no longer allowed to post material.', ?)
+        ");
+        $stmt->execute([$author_id, $author_id]); // Self-issued system warning
+        
+        // Update warning count
+        $stmt = $pdo->prepare("UPDATE members SET warning_count = warning_count + 1, last_warning_at = NOW() WHERE member_id = ?");
+        $stmt->execute([$author_id]);
+        
+        return true;
+    }
+    
+    return false;
+}
+
+// Check if an author is blacklisted (has 3+ plagiarism strikes)
+function is_author_blacklisted($pdo, $author_id) {
+    return count_author_plagiarism_blacklists($pdo, $author_id) >= 3;
+}
+
+// Get discussions in voting period that have ended
+function get_expired_voting_discussions($pdo) {
+    $stmt = $pdo->prepare("SELECT * FROM plagiarism_discussions WHERE status = 'voting' AND voting_ends_at <= NOW()");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Create appeal
+function create_appeal($pdo, $discussion_id, $author_id, $appeal_committee_id, $appeal_reason) {
+    $stmt = $pdo->prepare("INSERT INTO blacklist_appeals (discussion_id, author_id, appeal_committee_id, appeal_reason) VALUES (?, ?, ?, ?)");
+    $result = $stmt->execute([$discussion_id, $author_id, $appeal_committee_id, $appeal_reason]);
+    
+    if ($result) {
+        // Update discussion status
+        $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = 'appealing' WHERE discussion_id = ?");
+        $stmt->execute([$discussion_id]);
+    }
+    
+    return $result;
+}
+
+// Get appeal by ID
+function get_appeal_by_id($pdo, $appeal_id) {
+    $stmt = $pdo->prepare("
+        SELECT ba.*, pd.title AS discussion_title, pd.pub_id, p.title AS pub_title,
+               m.pseudonym AS author_name, c.committee_name AS appeal_committee_name
+        FROM blacklist_appeals ba
+        JOIN plagiarism_discussions pd ON ba.discussion_id = pd.discussion_id
+        JOIN publications p ON pd.pub_id = p.pub_id
+        JOIN members m ON ba.author_id = m.member_id
+        JOIN committees c ON ba.appeal_committee_id = c.committee_id
+        WHERE ba.appeal_id = ?
+    ");
+    $stmt->execute([$appeal_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Get pending appeals for a committee
+function get_committee_appeals($pdo, $committee_id) {
+    $stmt = $pdo->prepare("
+        SELECT ba.*, pd.title AS discussion_title, p.title AS pub_title, m.pseudonym AS author_name
+        FROM blacklist_appeals ba
+        JOIN plagiarism_discussions pd ON ba.discussion_id = pd.discussion_id
+        JOIN publications p ON pd.pub_id = p.pub_id
+        JOIN members m ON ba.author_id = m.member_id
+        WHERE ba.appeal_committee_id = ?
+        ORDER BY ba.created_at DESC
+    ");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Cast appeal vote
+function cast_appeal_vote($pdo, $appeal_id, $member_id, $vote) {
+    $stmt = $pdo->prepare("SELECT 1 FROM appeal_votes WHERE appeal_id = ? AND member_id = ?");
+    $stmt->execute([$appeal_id, $member_id]);
+    if ($stmt->fetch()) {
+        return false; // Already voted
+    }
+    
+    $stmt = $pdo->prepare("INSERT INTO appeal_votes (appeal_id, member_id, vote) VALUES (?, ?, ?)");
+    return $stmt->execute([$appeal_id, $member_id, $vote]);
+}
+
+// Get appeal votes
+function get_appeal_votes($pdo, $appeal_id) {
+    $stmt = $pdo->prepare("
+        SELECT av.*, m.pseudonym AS voter_name
+        FROM appeal_votes av
+        JOIN members m ON av.member_id = m.member_id
+        WHERE av.appeal_id = ?
+    ");
+    $stmt->execute([$appeal_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get appeal vote counts
+function get_appeal_vote_counts($pdo, $appeal_id) {
+    $stmt = $pdo->prepare("
+        SELECT 
+            SUM(CASE WHEN vote = 'grant' THEN 1 ELSE 0 END) AS grant_votes,
+            SUM(CASE WHEN vote = 'deny' THEN 1 ELSE 0 END) AS deny_votes,
+            COUNT(*) AS total_votes
+        FROM appeal_votes
+        WHERE appeal_id = ?
+    ");
+    $stmt->execute([$appeal_id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Decide appeal (committee decision)
+function decide_appeal($pdo, $appeal_id, $decision, $decided_by, $decision_reason) {
+    $appeal = get_appeal_by_id($pdo, $appeal_id);
+    if (!$appeal) {
         return false;
     }
-}
-
-// Get donation statistics for a publication
-function get_publication_donation_stats($pdo, $pub_id) {
-    try {
-        $stmt = $pdo->prepare("
-            SELECT 
-                COUNT(*) as donation_count,
-                COALESCE(SUM(amount), 0) as total_amount,
-                COALESCE(SUM(charity_amount), 0) as total_charity,
-                COALESCE(SUM(cfp_amount), 0) as total_cfp,
-                COALESCE(SUM(author_amount), 0) as total_author
-            FROM donations 
-            WHERE pub_id = ?
-        ");
-        $stmt->execute([$pub_id]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        return [
-            'donation_count' => 0,
-            'total_amount' => 0,
-            'total_charity' => 0,
-            'total_cfp' => 0,
-            'total_author' => 0
-        ];
+    
+    $stmt = $pdo->prepare("UPDATE blacklist_appeals SET status = ?, decided_at = NOW(), decided_by = ?, decision_reason = ? WHERE appeal_id = ?");
+    $result = $stmt->execute([$decision, $decided_by, $decision_reason, $appeal_id]);
+    
+    if ($result) {
+        // Update discussion status
+        $new_status = ($decision === 'granted') ? 'appeal_granted' : 'appeal_denied';
+        $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = ? WHERE discussion_id = ?");
+        $stmt->execute([$new_status, $appeal['discussion_id']]);
+        
+        // If appeal granted, restore publication
+        if ($decision === 'granted') {
+            $stmt = $pdo->prepare("UPDATE publications SET moderation_status = 'approved', rejection_reason = NULL WHERE pub_id = ?");
+            $stmt->execute([$appeal['pub_id']]);
+        }
     }
+    
+    return $result;
 }
 
-// Get member's donation history
-function get_member_donations($pdo, $member_id) {
-    try {
-        $stmt = $pdo->prepare("
-            SELECT d.*, p.title as pub_title, c.charity_name
-            FROM donations d
-            LEFT JOIN publications p ON d.pub_id = p.pub_id
-            LEFT JOIN charities c ON d.charity_id = c.charity_id
-            WHERE d.member_id = ?
-            ORDER BY d.donation_time DESC
-        ");
-        $stmt->execute([$member_id]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        return [];
-    }
+// Get discussions that a member can vote on (downloaded the pub, voting is active)
+function get_voteable_discussions_for_member($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT pd.*, p.title AS pub_title, c.committee_name
+        FROM plagiarism_discussions pd
+        JOIN publications p ON pd.pub_id = p.pub_id
+        JOIN committees c ON pd.committee_id = c.committee_id
+        JOIN download_Rel d ON p.pub_id = d.pub_id AND d.member_id = ?
+        WHERE pd.status = 'voting'
+        AND pd.voting_ends_at > NOW()
+        AND NOT EXISTS (
+            SELECT 1 FROM plagiarism_votes pv 
+            WHERE pv.discussion_id = pd.discussion_id AND pv.member_id = ?
+        )
+        ORDER BY pd.voting_ends_at ASC
+    ");
+    $stmt->execute([$member_id, $member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// Get author's appeals
+function get_author_appeals($pdo, $author_id) {
+    $stmt = $pdo->prepare("
+        SELECT ba.*, pd.title AS discussion_title, p.title AS pub_title
+        FROM blacklist_appeals ba
+        JOIN plagiarism_discussions pd ON ba.discussion_id = pd.discussion_id
+        JOIN publications p ON pd.pub_id = p.pub_id
+        WHERE ba.author_id = ?
+        ORDER BY ba.created_at DESC
+    ");
+    $stmt->execute([$author_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get discussions where author's content was blacklisted (for appeal eligibility)
+function get_author_blacklisted_discussions($pdo, $author_id) {
+    $stmt = $pdo->prepare("
+        SELECT pd.*, p.title AS pub_title
+        FROM plagiarism_discussions pd
+        JOIN publications p ON pd.pub_id = p.pub_id
+        WHERE p.author_id = ? AND pd.status = 'blacklisted'
+        ORDER BY pd.created_at DESC
+    ");
+    $stmt->execute([$author_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Check if discussion already has an appeal
+function discussion_has_appeal($pdo, $discussion_id) {
+    $stmt = $pdo->prepare("SELECT 1 FROM blacklist_appeals WHERE discussion_id = ?");
+    $stmt->execute([$discussion_id]);
+    return $stmt->fetch() !== false;
+}
 
 ?>
