@@ -78,12 +78,12 @@ $twofa_enabled = is_matrix_2fa_enabled();
 
 <?php if ($twofa_enabled): ?>
 <div class="twofa-status twofa-enabled">
-    🔒 <strong>Two-Factor Authentication is enabled.</strong><br>
+    <strong>Two-Factor Authentication is enabled.</strong><br>
     <small>You will need your verification matrix card to complete login.</small>
 </div>
 <?php else: ?>
 <div class="twofa-status twofa-disabled">
-    ⚠️ <strong>Two-Factor Authentication is disabled.</strong><br>
+    <strong>Two-Factor Authentication is disabled.</strong><br>
     <small>Matrix verification is bypassed (testing mode).</small>
 </div>
 <?php endif; ?>
