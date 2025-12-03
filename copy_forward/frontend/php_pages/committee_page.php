@@ -9,9 +9,7 @@ William Shaw (40251876)
 William Picard (40190199) 
 Jeremy Jauffred (40150046) 
 */
-?>
 
-<?php
 # This page shows a specific committee's details and discussions
 session_start(); 
 require_once "../../backend/db_config/db.php";
