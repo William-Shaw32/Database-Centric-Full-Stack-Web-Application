@@ -320,15 +320,35 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
             <p><?php echo nl2br(htmlspecialchars($comment['comment_text'])); ?></p>
             
             <?php if ($is_author): ?>
-                <!-- Author can respond to comments -->
-                <form method="POST" action="../../backend/handlers/handle_comment.php" style="margin-top: 10px;">
-                    <input type="hidden" name="pub_id" value="<?php echo $pub_id; ?>">
-                    <input type="hidden" name="parent_comment_id" value="<?php echo $comment['comment_id']; ?>">
-                    <input type="hidden" name="action" value="author_response">
-                    <textarea name="comment_text" rows="2" cols="40" required placeholder="Author response..."></textarea><br>
-                    <button type="submit">Respond</button>
-                </form>
-            <?php endif; ?>
+    <!-- Author can respond to comments (PUBLIC) -->
+    <form method="POST" action="../../backend/handlers/handle_comment.php" style="margin-top: 10px;">
+        <input type="hidden" name="pub_id" value="<?php echo $pub_id; ?>">
+        <input type="hidden" name="parent_comment_id" value="<?php echo $comment['comment_id']; ?>">
+        <input type="hidden" name="action" value="author_response">
+        <textarea name="comment_text" rows="2" cols="40" required placeholder="Public response (visible to everyone)..."></textarea><br>
+        <button type="submit">Post Public Response</button>
+    </form>
+    
+    <!-- Author can send PRIVATE message to commenter -->
+    <?php if ($comment['member_id'] != $member_id): ?>
+    <details style="margin-top: 10px; background-color: #f5f5f5; padding: 10px; border-radius: 5px;">
+        <summary style="cursor: pointer; color: #2196F3;">📧 Send Private Message to <?php echo htmlspecialchars($comment['commenter_name']); ?></summary>
+        <form method="POST" action="../../backend/handlers/handle_message.php" style="margin-top: 10px;">
+            <input type="hidden" name="action" value="send">
+            <input type="hidden" name="recipient_id" value="<?php echo $comment['member_id']; ?>">
+            <input type="hidden" name="related_pub_id" value="<?php echo $pub_id; ?>">
+            <input type="hidden" name="related_comment_id" value="<?php echo $comment['comment_id']; ?>">
+            <input type="hidden" name="redirect_to" value="view_pub_page.php?pub_id=<?php echo $pub_id; ?>">
+            <input type="text" name="subject" value="Re: Your comment on <?php echo htmlspecialchars($publication['title']); ?>" 
+                   style="width: 100%; padding: 5px; margin-bottom: 5px;" required><br>
+            <textarea name="message_text" rows="3" style="width: 100%; padding: 5px;" required 
+                      placeholder="Write a private message to this commenter..."></textarea><br>
+            <small style="color: #666;">This message is private and only visible to you and <?php echo htmlspecialchars($comment['commenter_name']); ?>.</small><br><br>
+            <button type="submit" style="background-color: #2196F3; color: white; border: none; padding: 8px 16px; cursor: pointer;">Send Private Message</button>
+        </form>
+    </details>
+    <?php endif; ?>
+<?php endif; ?>
             
             <!-- Display replies/author responses -->
             <?php if (!empty($comment['replies'])): ?>

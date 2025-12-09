@@ -1531,4 +1531,57 @@ function discussion_has_appeal($pdo, $discussion_id) {
     return $stmt->fetch() !== false;
 }
 
+// ============================================
+// PRIVATE MESSAGE FUNCTIONS
+// ============================================
+
+// Get unread message count for a member
+function get_unread_message_count($pdo, $member_id) {
+    try {
+        $stmt = $pdo->prepare("SELECT COUNT(*) as count FROM private_messages WHERE recipient_id = ? AND is_read = 0");
+        $stmt->execute([$member_id]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $result['count'] ?? 0;
+    } catch (PDOException $e) {
+        return 0; // Table might not exist yet
+    }
+}
+
+// Send a private message
+function send_private_message($pdo, $sender_id, $recipient_id, $subject, $message_text, $related_pub_id = null, $related_comment_id = null) {
+    $stmt = $pdo->prepare("
+        INSERT INTO private_messages (sender_id, recipient_id, subject, message_text, related_pub_id, related_comment_id)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ");
+    return $stmt->execute([$sender_id, $recipient_id, $subject, $message_text, $related_pub_id, $related_comment_id]);
+}
+
+// Get inbox messages for a member
+function get_inbox_messages($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT pm.*, m.pseudonym AS sender_name, p.title AS pub_title
+        FROM private_messages pm
+        JOIN members m ON pm.sender_id = m.member_id
+        LEFT JOIN publications p ON pm.related_pub_id = p.pub_id
+        WHERE pm.recipient_id = ?
+        ORDER BY pm.sent_at DESC
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get sent messages for a member
+function get_sent_messages($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT pm.*, m.pseudonym AS recipient_name, p.title AS pub_title
+        FROM private_messages pm
+        JOIN members m ON pm.recipient_id = m.member_id
+        LEFT JOIN publications p ON pm.related_pub_id = p.pub_id
+        WHERE pm.sender_id = ?
+        ORDER BY pm.sent_at DESC
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 ?>
