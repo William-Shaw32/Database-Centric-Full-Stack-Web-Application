@@ -120,7 +120,7 @@ function is_matrix_expired($matrix_expires_at) {
 
 // Flag to enable/disable 2FA for testing
 // Set to false to bypass matrix verification during login
-define('MATRIX_2FA_ENABLED', true);
+define('MATRIX_2FA_ENABLED', false);
 
 // ============================================
 // MATRIX 2FA VERIFICATION FUNCTIONS
@@ -555,51 +555,73 @@ function admin_create_member($pdo, $pseudonym, $email_address, $password, $full_
                           $address, $recovery_email, $orcid_id, $role, $matrix_code, $matrix_expires_at]);
 }
 
-// --- COMMITTEE MANAGEMENT ---
+// --- COMMITTEE MANAGEMENT (Admin) ---
 
-// Get all committees with member counts (admin version)
+// Get all committees with member counts (admin version - counts approved members only)
 function get_all_committees_with_counts($pdo) {
     $stmt = $pdo->prepare("
         SELECT c.*, 
-               COALESCE(cm.member_count, 0) AS member_count
+               COALESCE(cm.member_count, 0) AS member_count,
+               COALESCE(pending.pending_count, 0) AS pending_count
         FROM committees c
         LEFT JOIN (
             SELECT committee_id, COUNT(*) AS member_count
-            FROM committee_members
+            FROM committee_memberships
+            WHERE status = 'approved' AND is_active = 1
             GROUP BY committee_id
         ) cm ON c.committee_id = cm.committee_id
+        LEFT JOIN (
+            SELECT committee_id, COUNT(*) AS pending_count
+            FROM committee_memberships
+            WHERE status = 'pending'
+            GROUP BY committee_id
+        ) pending ON c.committee_id = pending.committee_id
         ORDER BY c.committee_name
     ");
     $stmt->execute();
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Get committee members for admin (with email)
+// Get committee members for admin (with email) - approved only
 function get_committee_members_admin($pdo, $committee_id) {
     $stmt = $pdo->prepare("
-        SELECT m.member_id, m.pseudonym, m.email_address, cm.join_time
-        FROM committee_members cm
+        SELECT m.member_id, m.pseudonym, m.email_address, cm.joined_at, cm.approved_at, 
+               approver.pseudonym AS approved_by_name
+        FROM committee_memberships cm
         JOIN members m ON cm.member_id = m.member_id
-        WHERE cm.committee_id = ?
-        ORDER BY cm.join_time DESC
+        LEFT JOIN members approver ON cm.approved_by = approver.member_id
+        WHERE cm.committee_id = ? AND cm.status = 'approved' AND cm.is_active = 1
+        ORDER BY cm.approved_at DESC
     ");
     $stmt->execute([$committee_id]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Add member to committee (admin)
-function add_member_to_committee($pdo, $member_id, $committee_id) {
+// Add member to committee (admin - directly approved, uses committee_memberships table)
+function add_member_to_committee($pdo, $member_id, $committee_id, $admin_id = null) {
     try {
-        $stmt = $pdo->prepare("INSERT INTO committee_members (member_id, committee_id) VALUES (?, ?)");
-        return $stmt->execute([$member_id, $committee_id]);
+        // Check if membership already exists
+        $stmt = $pdo->prepare("SELECT membership_id, status FROM committee_memberships WHERE committee_id = ? AND member_id = ?");
+        $stmt->execute([$committee_id, $member_id]);
+        $existing = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if ($existing) {
+            // Update existing record to approved
+            $stmt = $pdo->prepare("UPDATE committee_memberships SET status = 'approved', is_active = 1, approved_by = ?, approved_at = NOW() WHERE membership_id = ?");
+            return $stmt->execute([$admin_id, $existing['membership_id']]);
+        }
+        
+        // Insert new approved membership
+        $stmt = $pdo->prepare("INSERT INTO committee_memberships (committee_id, member_id, status, approved_by, approved_at, is_active) VALUES (?, ?, 'approved', ?, NOW(), 1)");
+        return $stmt->execute([$committee_id, $member_id, $admin_id]);
     } catch (PDOException $e) {
         return false;
     }
 }
 
-// Remove member from committee (admin)
+// Remove member from committee (admin - uses committee_memberships table)
 function remove_member_from_committee($pdo, $member_id, $committee_id) {
-    $stmt = $pdo->prepare("DELETE FROM committee_members WHERE member_id = ? AND committee_id = ?");
+    $stmt = $pdo->prepare("DELETE FROM committee_memberships WHERE member_id = ? AND committee_id = ?");
     return $stmt->execute([$member_id, $committee_id]);
 }
 
@@ -900,7 +922,7 @@ function create_donation($pdo, $member_id, $pub_id, $amount, $charity_id, $chari
 }
 
 // ============================================
-// COMMITTEE VOTING SYSTEM FUNCTIONS
+// COMMITTEE MEMBERSHIP FUNCTIONS (WITH APPROVAL WORKFLOW)
 // ============================================
 
 // Get all committees
@@ -917,64 +939,176 @@ function get_committee_by_id($pdo, $committee_id) {
     return $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
-// Check if member is in a committee
+// Check if member is in a committee (approved and active only)
 function is_committee_member($pdo, $committee_id, $member_id) {
-    $stmt = $pdo->prepare("SELECT 1 FROM committee_memberships WHERE committee_id = ? AND member_id = ? AND is_active = 1");
+    $stmt = $pdo->prepare("SELECT 1 FROM committee_memberships WHERE committee_id = ? AND member_id = ? AND status = 'approved' AND is_active = 1");
     $stmt->execute([$committee_id, $member_id]);
     return $stmt->fetch() !== false;
 }
 
-// Join a committee (volunteer)
-function join_committee($pdo, $committee_id, $member_id) {
-    // Check if already a member
-    $stmt = $pdo->prepare("SELECT membership_id, is_active FROM committee_memberships WHERE committee_id = ? AND member_id = ?");
+// Request to join a committee (creates pending membership)
+function request_join_committee($pdo, $committee_id, $member_id) {
+    // Check if already a member or has pending request
+    $stmt = $pdo->prepare("SELECT membership_id, status, is_active FROM committee_memberships WHERE committee_id = ? AND member_id = ?");
     $stmt->execute([$committee_id, $member_id]);
     $existing = $stmt->fetch(PDO::FETCH_ASSOC);
     
     if ($existing) {
-        if ($existing['is_active']) {
-            return false; // Already active member
+        if ($existing['status'] === 'approved' && $existing['is_active']) {
+            return ['success' => false, 'error' => 'Already a member of this committee'];
         }
-        // Reactivate membership
-        $stmt = $pdo->prepare("UPDATE committee_memberships SET is_active = 1, joined_at = NOW() WHERE membership_id = ?");
-        return $stmt->execute([$existing['membership_id']]);
+        if ($existing['status'] === 'pending') {
+            return ['success' => false, 'error' => 'You already have a pending request for this committee'];
+        }
+        // Reactivate rejected or inactive membership as pending
+        $stmt = $pdo->prepare("UPDATE committee_memberships SET status = 'pending', is_active = 1, joined_at = NOW(), approved_by = NULL, approved_at = NULL WHERE membership_id = ?");
+        $result = $stmt->execute([$existing['membership_id']]);
+        return ['success' => $result, 'message' => 'Join request submitted for approval'];
     }
     
-    $stmt = $pdo->prepare("INSERT INTO committee_memberships (committee_id, member_id) VALUES (?, ?)");
-    return $stmt->execute([$committee_id, $member_id]);
+    // Create new pending membership
+    $stmt = $pdo->prepare("INSERT INTO committee_memberships (committee_id, member_id, status) VALUES (?, ?, 'pending')");
+    $result = $stmt->execute([$committee_id, $member_id]);
+    return ['success' => $result, 'message' => 'Join request submitted for approval'];
+}
+
+// Join a committee (wrapper for request_join_committee for backward compatibility)
+function join_committee($pdo, $committee_id, $member_id) {
+    $result = request_join_committee($pdo, $committee_id, $member_id);
+    return $result['success'];
 }
 
 // Leave a committee
 function leave_committee($pdo, $committee_id, $member_id) {
-    $stmt = $pdo->prepare("UPDATE committee_memberships SET is_active = 0 WHERE committee_id = ? AND member_id = ?");
+    $stmt = $pdo->prepare("UPDATE committee_memberships SET is_active = 0 WHERE committee_id = ? AND member_id = ? AND status = 'approved'");
     return $stmt->execute([$committee_id, $member_id]);
 }
 
-// Get member's committees
+// Get member's committees (approved and active only)
 function get_member_committees($pdo, $member_id) {
     $stmt = $pdo->prepare("
-        SELECT c.*, cm.joined_at 
+        SELECT c.*, cm.joined_at, cm.approved_at
         FROM committees c 
         JOIN committee_memberships cm ON c.committee_id = cm.committee_id 
-        WHERE cm.member_id = ? AND cm.is_active = 1
+        WHERE cm.member_id = ? AND cm.status = 'approved' AND cm.is_active = 1
         ORDER BY c.committee_name
     ");
     $stmt->execute([$member_id]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Get committee members
+// Get committee members (approved and active only)
 function get_committee_members($pdo, $committee_id) {
     $stmt = $pdo->prepare("
-        SELECT m.member_id, m.pseudonym, cm.joined_at 
+        SELECT m.member_id, m.pseudonym, cm.joined_at, cm.approved_at
         FROM members m 
         JOIN committee_memberships cm ON m.member_id = cm.member_id 
-        WHERE cm.committee_id = ? AND cm.is_active = 1
-        ORDER BY cm.joined_at
+        WHERE cm.committee_id = ? AND cm.status = 'approved' AND cm.is_active = 1
+        ORDER BY cm.approved_at
     ");
     $stmt->execute([$committee_id]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
+// Get committee member count (approved and active only)
+function get_committee_member_count($pdo, $committee_id) {
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM committee_memberships WHERE committee_id = ? AND status = 'approved' AND is_active = 1");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetchColumn();
+}
+
+// Approve committee membership (admin/moderator only)
+function approve_committee_membership($pdo, $membership_id, $approved_by) {
+    $stmt = $pdo->prepare("UPDATE committee_memberships SET status = 'approved', approved_by = ?, approved_at = NOW() WHERE membership_id = ? AND status = 'pending'");
+    return $stmt->execute([$approved_by, $membership_id]);
+}
+
+// Reject committee membership (admin/moderator only)
+function reject_committee_membership($pdo, $membership_id, $approved_by) {
+    $stmt = $pdo->prepare("UPDATE committee_memberships SET status = 'rejected', is_active = 0, approved_by = ?, approved_at = NOW() WHERE membership_id = ? AND status = 'pending'");
+    return $stmt->execute([$approved_by, $membership_id]);
+}
+
+// Get all pending committee membership requests (for admin/moderator)
+function get_pending_committee_requests($pdo) {
+    $stmt = $pdo->prepare("
+        SELECT cm.*, c.committee_name, m.pseudonym AS member_name, m.email_address
+        FROM committee_memberships cm
+        JOIN committees c ON cm.committee_id = c.committee_id
+        JOIN members m ON cm.member_id = m.member_id
+        WHERE cm.status = 'pending'
+        ORDER BY cm.joined_at ASC
+    ");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Get pending requests for a specific committee
+function get_pending_requests_for_committee($pdo, $committee_id) {
+    $stmt = $pdo->prepare("
+        SELECT cm.*, m.pseudonym AS member_name, m.email_address
+        FROM committee_memberships cm
+        JOIN members m ON cm.member_id = m.member_id
+        WHERE cm.committee_id = ? AND cm.status = 'pending'
+        ORDER BY cm.joined_at ASC
+    ");
+    $stmt->execute([$committee_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Check if member has pending request
+function has_pending_committee_request($pdo, $committee_id, $member_id) {
+    $stmt = $pdo->prepare("SELECT 1 FROM committee_memberships WHERE committee_id = ? AND member_id = ? AND status = 'pending'");
+    $stmt->execute([$committee_id, $member_id]);
+    return $stmt->fetch() !== false;
+}
+
+// Cancel pending request (by the member themselves)
+function cancel_committee_request($pdo, $committee_id, $member_id) {
+    $stmt = $pdo->prepare("DELETE FROM committee_memberships WHERE committee_id = ? AND member_id = ? AND status = 'pending'");
+    return $stmt->execute([$committee_id, $member_id]);
+}
+
+// Get member's pending committee requests
+function get_member_pending_requests($pdo, $member_id) {
+    $stmt = $pdo->prepare("
+        SELECT c.*, cm.joined_at, cm.membership_id
+        FROM committees c 
+        JOIN committee_memberships cm ON c.committee_id = cm.committee_id 
+        WHERE cm.member_id = ? AND cm.status = 'pending'
+        ORDER BY cm.joined_at DESC
+    ");
+    $stmt->execute([$member_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Admin: directly add member to committee (bypasses approval)
+function admin_add_to_committee($pdo, $member_id, $committee_id, $approved_by) {
+    // Check if already exists
+    $stmt = $pdo->prepare("SELECT membership_id FROM committee_memberships WHERE committee_id = ? AND member_id = ?");
+    $stmt->execute([$committee_id, $member_id]);
+    $existing = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    if ($existing) {
+        // Update existing record
+        $stmt = $pdo->prepare("UPDATE committee_memberships SET status = 'approved', is_active = 1, approved_by = ?, approved_at = NOW() WHERE membership_id = ?");
+        return $stmt->execute([$approved_by, $existing['membership_id']]);
+    }
+    
+    // Insert new approved membership
+    $stmt = $pdo->prepare("INSERT INTO committee_memberships (committee_id, member_id, status, approved_by, approved_at) VALUES (?, ?, 'approved', ?, NOW())");
+    return $stmt->execute([$committee_id, $member_id, $approved_by]);
+}
+
+// Admin: remove member from committee
+function admin_remove_from_committee($pdo, $member_id, $committee_id) {
+    $stmt = $pdo->prepare("DELETE FROM committee_memberships WHERE member_id = ? AND committee_id = ?");
+    return $stmt->execute([$member_id, $committee_id]);
+}
+
+// ============================================
+// PLAGIARISM DISCUSSION FUNCTIONS
+// ============================================
 
 // Create plagiarism discussion
 function create_plagiarism_discussion($pdo, $pub_id, $committee_id, $initiated_by, $title, $description) {

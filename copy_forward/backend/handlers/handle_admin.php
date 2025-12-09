@@ -102,22 +102,6 @@ switch ($action) {
             break;
         }
         
-        # Check for duplicate email
-        $existing = $pdo->prepare("SELECT 1 FROM members WHERE email_address = ?");
-        $existing->execute([$email_address]);
-        if ($existing->fetch()) {
-            $_SESSION['error_message'] = "Email already in use.";
-            break;
-        }
-        
-        # Check for duplicate pseudonym
-        $existing = $pdo->prepare("SELECT 1 FROM members WHERE pseudonym = ?");
-        $existing->execute([$pseudonym]);
-        if ($existing->fetch()) {
-            $_SESSION['error_message'] = "Pseudonym already in use.";
-            break;
-        }
-        
         if ($orcid_id === '') {
             $orcid_id = null;
         }
@@ -128,7 +112,7 @@ switch ($action) {
         if ($result) {
             $_SESSION['success_message'] = "Member created successfully.";
         } else {
-            $_SESSION['error_message'] = "Error creating member.";
+            $_SESSION['error_message'] = "Error creating member. Pseudonym or email may already exist.";
         }
         break;
     
@@ -261,8 +245,8 @@ switch ($action) {
             break;
         }
         
-        # First remove all committee members
-        $stmt = $pdo->prepare("DELETE FROM committee_members WHERE committee_id = ?");
+        # First remove all committee memberships (using committee_memberships table)
+        $stmt = $pdo->prepare("DELETE FROM committee_memberships WHERE committee_id = ?");
         $stmt->execute([$committee_id]);
         
         $result = delete_committee($pdo, $committee_id);
@@ -283,7 +267,8 @@ switch ($action) {
             break;
         }
         
-        $result = add_member_to_committee($pdo, $member_id, $committee_id);
+        # Pass admin_id so the membership is recorded as approved by this admin
+        $result = add_member_to_committee($pdo, $member_id, $committee_id, $admin_id);
         
         if ($result) {
             $_SESSION['success_message'] = "Member added to committee successfully.";

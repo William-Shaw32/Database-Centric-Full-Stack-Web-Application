@@ -462,12 +462,11 @@ if (isset($_GET['view_donations'])) {
         <p>No members in this committee.</p>
     <?php else: ?>
         <table>
-            <tr><th>Member</th><th>Email</th><th>Joined</th><th>Actions</th></tr>
+            <tr><th>Member</th><th>Email</th><th>Actions</th></tr>
             <?php foreach ($committee_members as $cm): ?>
             <tr>
                 <td><?php echo htmlspecialchars($cm['pseudonym']); ?></td>
                 <td><?php echo htmlspecialchars($cm['email_address']); ?></td>
-                <td><?php echo htmlspecialchars($cm['join_time']); ?></td>
                 <td>
                     <form method="POST" action="../../backend/handlers/handle_admin.php" style="display:inline;">
                         <input type="hidden" name="action" value="remove_committee_member">

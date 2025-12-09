@@ -41,6 +41,12 @@ $pending_publications = get_pending_publications($pdo);
 # Get pending updates
 $pending_updates = get_pending_updates($pdo);
 
+# Get pending charity suggestions
+$pending_suggestions = get_pending_charity_suggestions($pdo);
+
+# Get pending committee membership requests
+$pending_committee_requests = get_pending_committee_requests($pdo);
+
 ?>
 
 <!DOCTYPE html>
@@ -89,6 +95,28 @@ $pending_updates = get_pending_updates($pdo);
             border: none;
             cursor: pointer;
         }
+        .section-header {
+            background-color: #f5f5f5;
+            padding: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #2196F3;
+        }
+        .committee-request {
+            border-color: #2196F3;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        table th {
+            background-color: #f5f5f5;
+        }
     </style>
 </head>
 
@@ -97,38 +125,92 @@ $pending_updates = get_pending_updates($pdo);
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?> 
    (<?php echo $is_admin ? 'Administrator' : 'Moderator'; ?>)</p>
 
-<hr>
+<?php if ($success_message): ?>
+    <p style="color: green; font-weight: bold;"><?php echo htmlspecialchars($success_message); ?></p>
+<?php endif; ?>
+<?php if ($error_message): ?>
+    <p style="color: red; font-weight: bold;"><?php echo htmlspecialchars($error_message); ?></p>
+<?php endif; ?>
 
-<!-- Navigation -->
-<h2>Navigation</h2>
+<h2>Summary</h2>
 <ul>
-    <li><a href="home_page.php">Home</a></li>
-    <?php if ($is_admin): ?>
-    <li><a href="admin_page.php">Administrator Panel</a></li>
-    <?php endif; ?>
+    <li><strong>Pending Publications:</strong> <?php echo count($pending_publications); ?></li>
+    <li><strong>Pending Updates:</strong> <?php echo count($pending_updates); ?></li>
+    <li><strong>Pending Charity Suggestions:</strong> <?php echo count($pending_suggestions); ?></li>
+    <li><strong>Pending Committee Requests:</strong> <?php echo count($pending_committee_requests); ?></li>
 </ul>
 
 <hr>
 
-<!-- Pending Publications Section -->
-<h2>Pending Publications (<?php echo count($pending_publications); ?>)</h2>
+<!-- ============================================ -->
+<!-- PENDING COMMITTEE MEMBERSHIP REQUESTS -->
+<!-- ============================================ -->
+<div class="section-header">
+    <h2>Pending Committee Membership Requests (<?php echo count($pending_committee_requests); ?>)</h2>
+</div>
+<p><em>Members requesting to join committees need approval from a moderator or administrator.</em></p>
+
+<?php if (empty($pending_committee_requests)): ?>
+    <p>No pending committee membership requests.</p>
+<?php else: ?>
+    <table>
+        <tr>
+            <th>Member</th>
+            <th>Email</th>
+            <th>Committee</th>
+            <th>Requested</th>
+            <th>Actions</th>
+        </tr>
+        <?php foreach ($pending_committee_requests as $request): ?>
+        <tr>
+            <td><?php echo htmlspecialchars($request['member_name']); ?></td>
+            <td><?php echo htmlspecialchars($request['email_address']); ?></td>
+            <td><?php echo htmlspecialchars($request['committee_name']); ?></td>
+            <td><?php echo htmlspecialchars($request['joined_at']); ?></td>
+            <td>
+                <form method="POST" action="../../backend/handlers/handle_committee.php" style="display: inline;">
+                    <input type="hidden" name="action" value="approve_membership">
+                    <input type="hidden" name="membership_id" value="<?php echo $request['membership_id']; ?>">
+                    <input type="hidden" name="redirect" value="../../frontend/php_pages/moderation_page.php">
+                    <button type="submit" class="approve-btn">Approve</button>
+                </form>
+                <form method="POST" action="../../backend/handlers/handle_committee.php" style="display: inline;">
+                    <input type="hidden" name="action" value="reject_membership">
+                    <input type="hidden" name="membership_id" value="<?php echo $request['membership_id']; ?>">
+                    <input type="hidden" name="redirect" value="../../frontend/php_pages/moderation_page.php">
+                    <button type="submit" class="reject-btn" onclick="return confirm('Reject this membership request?');">Reject</button>
+                </form>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+    </table>
+<?php endif; ?>
+
+<hr>
+
+<!-- ============================================ -->
+<!-- PENDING PUBLICATIONS -->
+<!-- ============================================ -->
+<div class="section-header">
+    <h2>Pending Publications (<?php echo count($pending_publications); ?>)</h2>
+</div>
+<p><em>New publications submitted by authors that need approval before being visible to the public.</em></p>
+
 <?php if (empty($pending_publications)): ?>
     <p>No pending publications to review.</p>
 <?php else: ?>
     <?php foreach ($pending_publications as $pub): ?>
         <div class="pending-item">
             <h3><?php echo htmlspecialchars($pub['title']); ?></h3>
-            <p>
-                <strong>Author:</strong> <?php echo htmlspecialchars($pub['author_name'] ?? 'Unknown'); ?>
-                <?php if ($pub['warning_count'] > 0): ?>
-                    <span class="warning-badge"><?php echo $pub['warning_count']; ?> warning(s)</span>
-                <?php endif; ?>
+            <p><strong>Author:</strong> <?php echo htmlspecialchars($pub['author_name']); ?>
+               <?php if ($pub['warning_count'] > 0): ?>
+                   <span class="warning-badge"><?php echo $pub['warning_count']; ?> warning(s)</span>
+               <?php endif; ?>
             </p>
-            <p><strong>Topic:</strong> <?php echo htmlspecialchars($pub['topic'] ?? 'N/A'); ?></p>
+            <p><strong>Topic:</strong> <?php echo htmlspecialchars($pub['topic'] ?? 'Not specified'); ?></p>
             <p><strong>Submitted:</strong> <?php echo htmlspecialchars($pub['upload_time']); ?></p>
             
             <div class="content-preview">
-                <strong>Content Preview:</strong><br>
                 <?php echo nl2br(htmlspecialchars(substr($pub['content'], 0, 1000))); ?>
                 <?php if (strlen($pub['content']) > 1000): ?>
                     <br><em>... (content truncated)</em>
@@ -137,13 +219,13 @@ $pending_updates = get_pending_updates($pdo);
             
             <div class="action-buttons">
                 <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
-                    <input type="hidden" name="action" value="approve_publication">
+                    <input type="hidden" name="action" value="approve">
                     <input type="hidden" name="pub_id" value="<?php echo $pub['pub_id']; ?>">
-                    <button type="submit" class="approve-btn">Approve</button>
+                    <button type="submit" class="approve-btn">Approve Publication</button>
                 </form>
                 
                 <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
-                    <input type="hidden" name="action" value="reject_publication">
+                    <input type="hidden" name="action" value="reject">
                     <input type="hidden" name="pub_id" value="<?php echo $pub['pub_id']; ?>">
                     <input type="hidden" name="author_id" value="<?php echo $pub['author_id']; ?>">
                     <input type="text" name="rejection_reason" placeholder="Reason for rejection (required)" required style="width: 300px;">
@@ -156,20 +238,24 @@ $pending_updates = get_pending_updates($pdo);
 
 <hr>
 
-<!-- Pending Updates Section -->
-<h2>Pending Publication Updates (<?php echo count($pending_updates); ?>)</h2>
-<p><em>These are updates submitted by authors in response to reader comments.</em></p>
+<!-- ============================================ -->
+<!-- PENDING UPDATES -->
+<!-- ============================================ -->
+<div class="section-header">
+    <h2>Pending Publication Updates (<?php echo count($pending_updates); ?>)</h2>
+</div>
+<p><em>Authors can submit updates to their approved publications. These updates need review before being applied.</em></p>
+
 <?php if (empty($pending_updates)): ?>
     <p>No pending updates to review.</p>
 <?php else: ?>
     <?php foreach ($pending_updates as $update): ?>
         <div class="pending-item">
             <h3>Update for: <?php echo htmlspecialchars($update['original_title']); ?></h3>
-            <p>
-                <strong>Author:</strong> <?php echo htmlspecialchars($update['author_name'] ?? 'Unknown'); ?>
-                <?php if ($update['warning_count'] > 0): ?>
-                    <span class="warning-badge"><?php echo $update['warning_count']; ?> warning(s)</span>
-                <?php endif; ?>
+            <p><strong>Author:</strong> <?php echo htmlspecialchars($update['author_name']); ?>
+               <?php if ($update['warning_count'] > 0): ?>
+                   <span class="warning-badge"><?php echo $update['warning_count']; ?> warning(s)</span>
+               <?php endif; ?>
             </p>
             <p><strong>Update Reason:</strong> <?php echo htmlspecialchars($update['update_reason'] ?? 'Not specified'); ?></p>
             <p><strong>Submitted:</strong> <?php echo htmlspecialchars($update['submitted_at']); ?></p>
@@ -209,10 +295,14 @@ $pending_updates = get_pending_updates($pdo);
 
 <hr>
 
-<!-- Pending Charity Suggestions Section -->
-<?php $pending_suggestions = get_pending_charity_suggestions($pdo); ?>
-<h2>Pending Charity Suggestions (<?php echo count($pending_suggestions); ?>)</h2>
+<!-- ============================================ -->
+<!-- PENDING CHARITY SUGGESTIONS -->
+<!-- ============================================ -->
+<div class="section-header">
+    <h2>Pending Charity Suggestions (<?php echo count($pending_suggestions); ?>)</h2>
+</div>
 <p><em>Members can suggest children's charities for the donation system.</em></p>
+
 <?php if (empty($pending_suggestions)): ?>
     <p>No pending charity suggestions to review.</p>
 <?php else: ?>
@@ -221,7 +311,10 @@ $pending_updates = get_pending_updates($pdo);
             <h3><?php echo htmlspecialchars($suggestion['charity_name']); ?></h3>
             <p><strong>Description:</strong> <?php echo htmlspecialchars($suggestion['description']); ?></p>
             <p><strong>Suggested By:</strong> <?php echo htmlspecialchars($suggestion['suggester_name'] ?? 'Unknown'); ?></p>
-            <p><strong>Submitted:</strong> <?php echo htmlspecialchars($suggestion['suggested_at']); ?></p>
+            <p><strong>Suggested:</strong> <?php echo htmlspecialchars($suggestion['suggested_at']); ?></p>
+            <?php if (!empty($suggestion['website'])): ?>
+                <p><strong>Website:</strong> <a href="<?php echo htmlspecialchars($suggestion['website']); ?>" target="_blank"><?php echo htmlspecialchars($suggestion['website']); ?></a></p>
+            <?php endif; ?>
             
             <div class="action-buttons">
                 <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
@@ -233,7 +326,7 @@ $pending_updates = get_pending_updates($pdo);
                 <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
                     <input type="hidden" name="action" value="reject_charity">
                     <input type="hidden" name="suggestion_id" value="<?php echo $suggestion['suggestion_id']; ?>">
-                    <button type="submit" class="reject-btn">Reject</button>
+                    <button type="submit" class="reject-btn" onclick="return confirm('Reject this charity suggestion?');">Reject</button>
                 </form>
             </div>
         </div>
@@ -242,13 +335,10 @@ $pending_updates = get_pending_updates($pdo);
 
 <hr>
 
-<!-- Messages -->
-<?php
-if ($success_message !== null)
-    echo "<p style='color: green;'>" . htmlspecialchars($success_message) . "</p>";
-if ($error_message !== null)
-    echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
-?>
+<p><a href="home_page.php">Return to Home</a></p>
+<?php if ($is_admin): ?>
+<p><a href="admin_page.php">Go to Admin Dashboard</a></p>
+<?php endif; ?>
 
 </body>
 </html>

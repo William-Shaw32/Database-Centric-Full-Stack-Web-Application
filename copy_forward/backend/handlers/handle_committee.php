@@ -36,12 +36,33 @@ switch ($action) {
             exit;
         }
         
-        $result = join_committee($pdo, $committee_id, $member_id);
+        # Use request_join_committee which returns detailed result
+        $result = request_join_committee($pdo, $committee_id, $member_id);
+        
+        if ($result['success']) {
+            $_SESSION['success_message'] = $result['message'] ?? "Your request to join the committee has been submitted. A moderator or administrator will review your request.";
+        } else {
+            $_SESSION['error_message'] = $result['error'] ?? "Unable to join this committee.";
+        }
+        
+        header("Location: ../../frontend/php_pages/committees_page.php");
+        exit;
+    
+    case 'cancel_request':
+        $committee_id = $_POST['committee_id'] ?? null;
+        
+        if ($committee_id === null) {
+            $_SESSION['error_message'] = "Invalid committee.";
+            header("Location: ../../frontend/php_pages/committees_page.php");
+            exit;
+        }
+        
+        $result = cancel_committee_request($pdo, $committee_id, $member_id);
         
         if ($result) {
-            $_SESSION['success_message'] = "Successfully joined the committee.";
+            $_SESSION['success_message'] = "Your join request has been cancelled.";
         } else {
-            $_SESSION['error_message'] = "You are already a member of this committee.";
+            $_SESSION['error_message'] = "Error cancelling request.";
         }
         
         header("Location: ../../frontend/php_pages/committees_page.php");
@@ -66,6 +87,64 @@ switch ($action) {
         
         header("Location: ../../frontend/php_pages/committees_page.php");
         exit;
+    
+    // ==========================================
+    // ADMIN/MODERATOR ACTIONS FOR MEMBERSHIP APPROVAL
+    // ==========================================
+    
+    case 'approve_membership':
+        # Check if user is admin or moderator
+        if (!is_moderator($pdo, $member_id) && !is_administrator($pdo, $member_id)) {
+            $_SESSION['error_message'] = "You don't have permission to approve memberships.";
+            header("Location: ../../frontend/php_pages/home_page.php");
+            exit;
+        }
+        
+        $membership_id = $_POST['membership_id'] ?? null;
+        
+        if ($membership_id === null) {
+            $_SESSION['error_message'] = "Membership ID is required.";
+            header("Location: ../../frontend/php_pages/moderation_page.php");
+            exit;
+        }
+        
+        $result = approve_committee_membership($pdo, $membership_id, $member_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Committee membership approved.";
+        } else {
+            $_SESSION['error_message'] = "Failed to approve membership.";
+        }
+        
+        header("Location: " . ($_POST['redirect'] ?? "../../frontend/php_pages/moderation_page.php"));
+        exit;
+    
+    case 'reject_membership':
+        # Check if user is admin or moderator
+        if (!is_moderator($pdo, $member_id) && !is_administrator($pdo, $member_id)) {
+            $_SESSION['error_message'] = "You don't have permission to reject memberships.";
+            header("Location: ../../frontend/php_pages/home_page.php");
+            exit;
+        }
+        
+        $membership_id = $_POST['membership_id'] ?? null;
+        
+        if ($membership_id === null) {
+            $_SESSION['error_message'] = "Membership ID is required.";
+            header("Location: ../../frontend/php_pages/moderation_page.php");
+            exit;
+        }
+        
+        $result = reject_committee_membership($pdo, $membership_id, $member_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Committee membership request rejected.";
+        } else {
+            $_SESSION['error_message'] = "Failed to reject membership.";
+        }
+        
+        header("Location: " . ($_POST['redirect'] ?? "../../frontend/php_pages/moderation_page.php"));
+        exit;
         
     case 'create_discussion':
         $committee_id = $_POST['committee_id'] ?? null;
@@ -86,20 +165,12 @@ switch ($action) {
             exit;
         }
         
-        # Check if publication exists and is approved
-        $pub = get_publication_by_id($pdo, $pub_id);
-        if (!$pub || $pub['moderation_status'] !== 'approved') {
-            $_SESSION['error_message'] = "Publication not found or not approved.";
-            header("Location: ../../frontend/php_pages/committee_page.php?committee_id=" . $committee_id);
-            exit;
-        }
-        
         $result = create_plagiarism_discussion($pdo, $pub_id, $committee_id, $member_id, $title, $description);
         
         if ($result) {
-            $_SESSION['success_message'] = "Discussion created successfully.";
+            $_SESSION['success_message'] = "Discussion started successfully.";
         } else {
-            $_SESSION['error_message'] = "Error creating discussion.";
+            $_SESSION['error_message'] = "Error starting discussion.";
         }
         
         header("Location: ../../frontend/php_pages/committee_page.php?committee_id=" . $committee_id);
@@ -115,7 +186,6 @@ switch ($action) {
             exit;
         }
         
-        # Get discussion to check committee membership
         $discussion = get_discussion_by_id($pdo, $discussion_id);
         if (!$discussion) {
             $_SESSION['error_message'] = "Discussion not found.";
@@ -123,6 +193,7 @@ switch ($action) {
             exit;
         }
         
+        # Check if user is a committee member
         if (!is_committee_member($pdo, $discussion['committee_id'], $member_id)) {
             $_SESSION['error_message'] = "You must be a committee member to post.";
             header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
@@ -132,7 +203,7 @@ switch ($action) {
         $result = add_discussion_post($pdo, $discussion_id, $member_id, $content);
         
         if ($result) {
-            $_SESSION['success_message'] = "Post added successfully.";
+            $_SESSION['success_message'] = "Post added.";
         } else {
             $_SESSION['error_message'] = "Error adding post.";
         }
@@ -157,14 +228,9 @@ switch ($action) {
             exit;
         }
         
+        # Check if user is a committee member
         if (!is_committee_member($pdo, $discussion['committee_id'], $member_id)) {
             $_SESSION['error_message'] = "You must be a committee member to start voting.";
-            header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
-            exit;
-        }
-        
-        if ($discussion['status'] !== 'discussion') {
-            $_SESSION['error_message'] = "Voting can only be started during discussion phase.";
             header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
             exit;
         }
@@ -172,7 +238,7 @@ switch ($action) {
         $result = start_discussion_voting($pdo, $discussion_id, $voting_days);
         
         if ($result) {
-            $_SESSION['success_message'] = "Voting has started. Members who downloaded the publication can now vote.";
+            $_SESSION['success_message'] = "Voting started. Members who downloaded the publication can now vote.";
         } else {
             $_SESSION['error_message'] = "Error starting voting.";
         }
@@ -184,9 +250,9 @@ switch ($action) {
         $discussion_id = $_POST['discussion_id'] ?? null;
         $vote = $_POST['vote'] ?? null;
         
-        if ($discussion_id === null || !in_array($vote, ['blacklist', 'clear'])) {
+        if ($discussion_id === null || $vote === null) {
             $_SESSION['error_message'] = "Invalid vote.";
-            header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+            header("Location: ../../frontend/php_pages/committees_page.php");
             exit;
         }
         
@@ -267,27 +333,21 @@ switch ($action) {
             exit;
         }
         
-        # Find appeals committee (different from the plagiarism committee)
-        $all_committees = get_all_committees($pdo);
-        $appeal_committee_id = null;
-        foreach ($all_committees as $comm) {
-            if (strpos(strtolower($comm['committee_name']), 'appeal') !== false && 
-                $comm['committee_id'] != $discussion['committee_id']) {
-                $appeal_committee_id = $comm['committee_id'];
-                break;
-            }
-        }
+        # Get appeals committee
+        $stmt = $pdo->prepare("SELECT committee_id FROM committees WHERE committee_name LIKE '%Appeal%' LIMIT 1");
+        $stmt->execute();
+        $appeals_committee = $stmt->fetch(PDO::FETCH_ASSOC);
         
-        if ($appeal_committee_id === null) {
-            $_SESSION['error_message'] = "No appeals committee available.";
+        if (!$appeals_committee) {
+            $_SESSION['error_message'] = "Appeals committee not found.";
             header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
             exit;
         }
         
-        $result = create_appeal($pdo, $discussion_id, $member_id, $appeal_committee_id, $appeal_reason);
+        $result = create_appeal($pdo, $discussion_id, $member_id, $appeals_committee['committee_id'], $appeal_reason);
         
         if ($result) {
-            $_SESSION['success_message'] = "Appeal submitted successfully. The appeals committee will review your case.";
+            $_SESSION['success_message'] = "Appeal submitted successfully.";
         } else {
             $_SESSION['error_message'] = "Error submitting appeal.";
         }
@@ -299,9 +359,9 @@ switch ($action) {
         $appeal_id = $_POST['appeal_id'] ?? null;
         $vote = $_POST['vote'] ?? null;
         
-        if ($appeal_id === null || !in_array($vote, ['grant', 'deny'])) {
+        if ($appeal_id === null || $vote === null) {
             $_SESSION['error_message'] = "Invalid vote.";
-            header("Location: ../../frontend/php_pages/appeal_page.php?appeal_id=" . $appeal_id);
+            header("Location: ../../frontend/php_pages/committees_page.php");
             exit;
         }
         
@@ -312,15 +372,9 @@ switch ($action) {
             exit;
         }
         
-        # Check user is committee member
+        # Check user is a member of the appeals committee
         if (!is_committee_member($pdo, $appeal['appeal_committee_id'], $member_id)) {
             $_SESSION['error_message'] = "You must be an appeals committee member to vote.";
-            header("Location: ../../frontend/php_pages/appeal_page.php?appeal_id=" . $appeal_id);
-            exit;
-        }
-        
-        if ($appeal['status'] !== 'pending') {
-            $_SESSION['error_message'] = "This appeal has already been decided.";
             header("Location: ../../frontend/php_pages/appeal_page.php?appeal_id=" . $appeal_id);
             exit;
         }
@@ -341,9 +395,9 @@ switch ($action) {
         $decision = $_POST['decision'] ?? null;
         $decision_reason = trim($_POST['decision_reason'] ?? '');
         
-        if ($appeal_id === null || !in_array($decision, ['granted', 'denied']) || $decision_reason === '') {
-            $_SESSION['error_message'] = "All fields are required.";
-            header("Location: ../../frontend/php_pages/appeal_page.php?appeal_id=" . $appeal_id);
+        if ($appeal_id === null || $decision === null) {
+            $_SESSION['error_message'] = "Invalid decision.";
+            header("Location: ../../frontend/php_pages/committees_page.php");
             exit;
         }
         
@@ -354,8 +408,9 @@ switch ($action) {
             exit;
         }
         
+        # Check user is a member of the appeals committee
         if (!is_committee_member($pdo, $appeal['appeal_committee_id'], $member_id)) {
-            $_SESSION['error_message'] = "You must be an appeals committee member.";
+            $_SESSION['error_message'] = "You must be an appeals committee member to decide.";
             header("Location: ../../frontend/php_pages/appeal_page.php?appeal_id=" . $appeal_id);
             exit;
         }
@@ -363,8 +418,7 @@ switch ($action) {
         $result = decide_appeal($pdo, $appeal_id, $decision, $member_id, $decision_reason);
         
         if ($result) {
-            $_SESSION['success_message'] = "Appeal decision recorded. " . 
-                ($decision === 'granted' ? "Publication has been restored." : "Blacklist upheld.");
+            $_SESSION['success_message'] = "Appeal decision recorded.";
         } else {
             $_SESSION['error_message'] = "Error recording decision.";
         }
