@@ -163,7 +163,6 @@ if (isset($_SESSION['pseudonym'])) {
         <li><a href="messages_page.php">Messages</a></li>
         <li><a href="committees_page.php">Committees <?php if ($voteable_count > 0): ?>(<?php echo $voteable_count; ?> votes pending)<?php endif; ?></a></li>
         <li><a href="warnings_page.php">My Warnings</a></li>
-        <li><a href="my_matrix_page.php">My Verification Matrix</a></li>
         <?php if ($role === 'moderator' || $role === 'administrator'): ?>
             <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?>(<?php echo $pending_count; ?> pending)<?php endif; ?></a></li>
         <?php endif; ?>
