@@ -278,7 +278,7 @@ try {
 </form>
 
 <?php elseif ($active_tab === 'password'): ?>
-<!-- ============================================ -->
+<<!-- ============================================ -->
 <!-- CHANGE PASSWORD TAB -->
 <!-- ============================================ -->
 
@@ -296,7 +296,7 @@ try {
     <div class="form-group">
         <label>New Password *</label>
         <input type="password" name="new_password" id="new_password" required minlength="6">
-        <small>Minimum 6 characters.</small>
+        <small><?php echo get_password_requirements_text(); ?></small>
     </div>
     
     <div class="form-group">
@@ -308,6 +308,8 @@ try {
 </form>
 
 <script>
+var enhancedPasswordValidation = <?php echo is_enhanced_password_validation_enabled() ? 'true' : 'false'; ?>;
+
 function validatePassword() {
     var newPass = document.getElementById('new_password').value;
     var confirmPass = document.getElementById('confirm_password').value;
@@ -316,10 +318,29 @@ function validatePassword() {
         alert('New passwords do not match!');
         return false;
     }
+    
     if (newPass.length < 6) {
         alert('Password must be at least 6 characters long.');
         return false;
     }
+    
+    if (enhancedPasswordValidation) {
+        if (!/[A-Z]/.test(newPass)) {
+            alert('Password must contain at least one uppercase letter.');
+            return false;
+        }
+        
+        if (!/[0-9]/.test(newPass)) {
+            alert('Password must contain at least one number.');
+            return false;
+        }
+        
+        if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(newPass)) {
+            alert('Password must contain at least one symbol (!@#$%^&*...).');
+            return false;
+        }
+    }
+    
     return true;
 }
 </script>

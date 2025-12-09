@@ -353,6 +353,24 @@ if ($email_address === $recovery_email) {
     exit;
 }
 
+# Validate password strength
+$password_validation = validate_password($password);
+if (!$password_validation['valid']) {
+    $_SESSION['error_message'] = implode(' ', $password_validation['errors']);
+    $_SESSION['form_data'] = [
+        'email_address' => $email_address,
+        'pseudonym' => $pseudonym,
+        'full_name' => $full_name,
+        'organization' => $organization,
+        'address' => $address,
+        'recovery_email' => $recovery_email,
+        'role' => $role,
+        'orcid_id' => $orcid_id
+    ];
+    header("Location: ../../frontend/php_pages/create_account_page.php");
+    exit;
+}
+
 # Check if email already exists
 $select_stmt = $pdo->prepare("SELECT 1 FROM members WHERE email_address = ?");
 $select_stmt->execute([$email_address]);

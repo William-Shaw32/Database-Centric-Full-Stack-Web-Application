@@ -16,6 +16,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+# Include query functions to check password validation status
+require_once "../../backend/helpers/query_functions.php";
+
 # Check if user came through invitation process
 if (!isset($_SESSION['inviter_member_id']) && !isset($_SESSION['inviter_pseudonym'])) {
     header("Location: invitation_page.php");
@@ -66,6 +69,14 @@ unset($_SESSION['error_message']);
 <?php endif; ?>
 <br>
 
+<?php if ($error_message !== null): ?>
+<p style="color: red; font-weight: bold;"><?php echo htmlspecialchars($error_message); ?></p>
+<?php endif; ?>
+
+<?php if ($success_message !== null): ?>
+<p style="color: green; font-weight: bold;"><?php echo htmlspecialchars($success_message); ?></p>
+<?php endif; ?>
+
 <form method="POST" action="../../backend/handlers/handle_account_creation.php" onsubmit="return ValidateForm()"> 
     
     <?php if (!$is_first_user): ?>
@@ -84,7 +95,8 @@ unset($_SESSION['error_message']);
     <input type="email" name="email_address" value="<?php echo htmlspecialchars($saved_email); ?>" required><br><br>
     
     <label>Password: *</label><br>
-    <input type="password" name="password" id="password" required><br><br>
+    <input type="password" name="password" id="password" required><br>
+    <small id="password-requirements"><?php echo get_password_requirements_text(); ?></small><br><br>
     
     <label>Confirm Password: *</label><br>
     <input type="password" name="passwordConfirm" id="passwordConfirm" required><br><br>
@@ -126,57 +138,67 @@ unset($_SESSION['error_message']);
 
 <script> 
     const isFirstUser = <?php echo $is_first_user ? 'true' : 'false'; ?>;
+    const enhancedPasswordValidation = <?php echo is_enhanced_password_validation_enabled() ? 'true' : 'false'; ?>;
     
-    function ValidateForm()
-    {
-        const password = document.getElementById("password").value;
-        const passwordConfirm = document.getElementById("passwordConfirm").value;
-        const orcidId = document.getElementById("orcid_id").value.trim();
+    // Show/hide ORCID section based on role selection
+    if (!isFirstUser) {
+        document.querySelectorAll('input[name="role"]').forEach(function(radio) {
+            radio.addEventListener('change', function() {
+                document.getElementById('orcid_section').style.display = 
+                    this.value === 'author' ? '' : 'none';
+            });
+        });
+    }
+    
+    function ValidateForm() {
+        var password = document.getElementById('password').value;
+        var passwordConfirm = document.getElementById('passwordConfirm').value;
         
-        // Check password match
-        if (password !== passwordConfirm)
-        {
-            alert("Passwords do not match");
+        // Check if passwords match
+        if (password !== passwordConfirm) {
+            alert('Passwords do not match!');
             return false;
         }
         
-        // Check ORCID for authors (not required for first user/administrator)
-        if (!isFirstUser) {
-            const role = document.querySelector('input[name="role"]:checked').value;
-            if (role === "author" && orcidId === "")
-            {
-                alert("ORCID ID is required for authors");
+        // Password validation
+        if (password.length < 6) {
+            alert('Password must be at least 6 characters long.');
+            return false;
+        }
+        
+        if (enhancedPasswordValidation) {
+            // Check for uppercase
+            if (!/[A-Z]/.test(password)) {
+                alert('Password must contain at least one uppercase letter.');
+                return false;
+            }
+            
+            // Check for number
+            if (!/[0-9]/.test(password)) {
+                alert('Password must contain at least one number.');
+                return false;
+            }
+            
+            // Check for symbol
+            if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(password)) {
+                alert('Password must contain at least one symbol (!@#$%^&*...).');
+                return false;
+            }
+        }
+        
+        // ORCID validation for authors
+        var role = document.querySelector('input[name="role"]:checked');
+        if (role && role.value === 'author') {
+            var orcid = document.getElementById('orcid_id').value.trim();
+            if (orcid === '') {
+                alert('ORCID ID is required for authors.');
                 return false;
             }
         }
         
         return true;
     }
-    
-    // Show/hide ORCID section based on role selection (only for non-first-user)
-    if (!isFirstUser) {
-        document.querySelectorAll('input[name="role"]').forEach(function(radio) {
-            radio.addEventListener('change', function() {
-                const orcidSection = document.getElementById("orcid_section");
-                const orcidInput = document.getElementById("orcid_id");
-                if (this.value === 'author') {
-                    orcidSection.style.display = 'block';
-                    orcidInput.required = true;
-                } else {
-                    orcidSection.style.display = 'none';
-                    orcidInput.required = false;
-                    orcidInput.value = ''; // Clear ORCID when switching to member
-                }
-            });
-        });
-    }
 </script>
 
-<?php
-if ($success_message !== null)
-    echo "<p style='color: green;'>" . htmlspecialchars($success_message) . "</p>";
-if ($error_message !== null)
-    echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
-?>
 </body>
 </html>

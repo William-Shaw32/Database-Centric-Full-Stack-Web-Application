@@ -122,8 +122,10 @@ switch ($action) {
             exit;
         }
         
-        if (strlen($new_password) < 6) {
-            $_SESSION['error_message'] = "New password must be at least 6 characters long.";
+        # Validate password strength using the new function
+        $password_validation = validate_password($new_password);
+        if (!$password_validation['valid']) {
+            $_SESSION['error_message'] = implode(' ', $password_validation['errors']);
             header("Location: ../../frontend/php_pages/my_profile_page.php?tab=password");
             exit;
         }
@@ -184,52 +186,16 @@ switch ($action) {
             $stmt = $pdo->prepare("DELETE FROM donations WHERE member_id = ?");
             $stmt->execute([$member_id]);
             
-            # Delete user's warnings
-            try {
-                $stmt = $pdo->prepare("DELETE FROM content_warnings WHERE member_id = ?");
-                $stmt->execute([$member_id]);
-            } catch (PDOException $e) {
-                # Ignore if table doesn't exist
-            }
-            
-            # Delete user's committee memberships
-            try {
-                $stmt = $pdo->prepare("DELETE FROM committee_memberships WHERE member_id = ?");
-                $stmt->execute([$member_id]);
-            } catch (PDOException $e) {
-                # Ignore if table doesn't exist
-            }
-            
-            # Delete user's invite codes
-            try {
-                $stmt = $pdo->prepare("DELETE FROM invitation_codes WHERE created_by = ?");
-                $stmt->execute([$member_id]);
-            } catch (PDOException $e) {
-                # Ignore if table doesn't exist
-            }
-            
-            # Update inviter reference for invited members (set to null)
-            $stmt = $pdo->prepare("UPDATE members SET inviter_member_id = NULL WHERE inviter_member_id = ?");
-            $stmt->execute([$member_id]);
-            
-            # Handle publications - set author to null or delete
-            # For now, we'll keep publications but orphan them (set author_id reference)
-            # This maintains data integrity while removing the user
-            $stmt = $pdo->prepare("UPDATE publications SET author_id = NULL WHERE author_id = ?");
-            $stmt->execute([$member_id]);
-            
             # Delete the member
             $stmt = $pdo->prepare("DELETE FROM members WHERE member_id = ?");
             $stmt->execute([$member_id]);
             
             $pdo->commit();
             
-            # Log out the user
+            # Clear session and redirect to login
             session_destroy();
-            
-            # Redirect to login with message
             session_start();
-            $_SESSION['success_message'] = "Your account has been deleted successfully.";
+            $_SESSION['success_message'] = "Your account has been deleted.";
             header("Location: ../../frontend/php_pages/login_page.php");
             exit;
             
@@ -239,7 +205,6 @@ switch ($action) {
             header("Location: ../../frontend/php_pages/my_profile_page.php?tab=security");
             exit;
         }
-        break;
         
     default:
         $_SESSION['error_message'] = "Invalid action.";

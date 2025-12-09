@@ -115,6 +115,80 @@ function is_matrix_expired($matrix_expires_at) {
 }
 
 // ============================================
+// ENHANCED PASSWORD VALIDATION CONFIGURATION
+// ============================================
+
+// Flag to enable/disable enhanced password validation
+// Set to false to use simple validation (minimum 6 characters only)
+define('ENHANCED_PASSWORD_VALIDATION_ENABLED', true);
+
+// ============================================
+// PASSWORD VALIDATION FUNCTIONS
+// ============================================
+
+/**
+ * Validate password against enhanced requirements
+ * Requirements when enabled:
+ * - At least 6 characters
+ * - At least 1 uppercase letter
+ * - At least 1 symbol (special character)
+ * - At least 1 number
+ * 
+ * @param string $password The password to validate
+ * @return array ['valid' => bool, 'errors' => array of error messages]
+ */
+function validate_password($password) {
+    $errors = [];
+    
+    // Check if enhanced validation is enabled
+    if (!is_enhanced_password_validation_enabled()) {
+        // Simple validation: minimum 6 characters
+        if (strlen($password) < 6) {
+            $errors[] = "Password must be at least 6 characters long.";
+        }
+        return ['valid' => empty($errors), 'errors' => $errors];
+    }
+    
+    // Enhanced validation
+    if (strlen($password) < 6) {
+        $errors[] = "Password must be at least 6 characters long.";
+    }
+    
+    if (!preg_match('/[A-Z]/', $password)) {
+        $errors[] = "Password must contain at least one uppercase letter.";
+    }
+    
+    if (!preg_match('/[0-9]/', $password)) {
+        $errors[] = "Password must contain at least one number.";
+    }
+    
+    if (!preg_match('/[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?~`]/', $password)) {
+        $errors[] = "Password must contain at least one symbol (!@#$%^&*...).";
+    }
+    
+    return ['valid' => empty($errors), 'errors' => $errors];
+}
+
+/**
+ * Check if enhanced password validation is enabled
+ * @return bool
+ */
+function is_enhanced_password_validation_enabled() {
+    return defined('ENHANCED_PASSWORD_VALIDATION_ENABLED') && ENHANCED_PASSWORD_VALIDATION_ENABLED === true;
+}
+
+/**
+ * Get password requirements as a string for display
+ * @return string
+ */
+function get_password_requirements_text() {
+    if (is_enhanced_password_validation_enabled()) {
+        return "Password must be at least 6 characters and contain: 1 uppercase letter, 1 number, and 1 symbol.";
+    }
+    return "Minimum 6 characters.";
+}
+
+// ============================================
 // MATRIX 2FA CONFIGURATION
 // ============================================
 
