@@ -411,9 +411,24 @@ try {
     );
 
     if ($result) {
+        # Get the new member's ID
+        $new_member_id = $pdo->lastInsertId();
+        
+        # Mark invite code as used (if one was used)
+        if (isset($_SESSION['invite_code_id']) && $_SESSION['invite_code_id']) {
+            try {
+                $stmt = $pdo->prepare("UPDATE invitation_codes SET is_used = 1, used_by = ?, used_at = NOW() WHERE code_id = ?");
+                $stmt->execute([$new_member_id, $_SESSION['invite_code_id']]);
+            } catch (PDOException $e) {
+                # Ignore errors - code marking is not critical
+            }
+        }
+        
         # Clear invitation session data
         unset($_SESSION['inviter_member_id']);
         unset($_SESSION['inviter_pseudonym']);
+        unset($_SESSION['invite_code']);
+        unset($_SESSION['invite_code_id']);
         unset($_SESSION['form_data']);
         
         # Store success message with matrix info

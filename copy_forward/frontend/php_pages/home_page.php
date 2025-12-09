@@ -158,6 +158,7 @@ if (isset($_SESSION['pseudonym'])) {
     <li><a href="search_pub_page.php">Search for Publications</a></li>
     <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
     <?php if (isset($_SESSION['member_id'])): ?>
+        <li><a href="invite_page.php">Invite New Members</a></li>
         <li><a href="committees_page.php">Committees <?php if ($voteable_count > 0): ?>(<?php echo $voteable_count; ?> votes pending)<?php endif; ?></a></li>
         <li><a href="warnings_page.php">My Warnings</a></li>
         <li><a href="my_matrix_page.php">My Verification Matrix</a></li>
