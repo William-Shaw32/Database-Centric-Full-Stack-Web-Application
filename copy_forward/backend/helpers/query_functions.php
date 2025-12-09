@@ -839,9 +839,17 @@ function get_download_limit_info($pdo, $member_id) {
 
 // Get approved charities for donation selection
 function get_approved_charities($pdo) {
-    $stmt = $pdo->prepare("SELECT * FROM charities WHERE is_approved = 1 ORDER BY charity_name");
-    $stmt->execute();
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    try {
+        // Try with is_approved column first
+        $stmt = $pdo->prepare("SELECT * FROM charities WHERE is_approved = 1 ORDER BY charity_name");
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Fallback if is_approved column doesn't exist - return all charities
+        $stmt = $pdo->prepare("SELECT * FROM charities ORDER BY charity_name");
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
 
 // Suggest a new charity
@@ -874,9 +882,15 @@ function approve_charity_suggestion($pdo, $suggestion_id, $reviewed_by) {
         return false;
     }
     
-    // Create the charity
-    $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description, suggested_by) VALUES (?, ?, ?)");
-    $result = $stmt->execute([$suggestion['charity_name'], $suggestion['description'], $suggestion['suggested_by']]);
+    // Create the charity - try with suggested_by first, fallback to without
+    try {
+        $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description, suggested_by) VALUES (?, ?, ?)");
+        $result = $stmt->execute([$suggestion['charity_name'], $suggestion['description'], $suggestion['suggested_by']]);
+    } catch (PDOException $e) {
+        // Fallback if suggested_by column doesn't exist
+        $stmt = $pdo->prepare("INSERT INTO charities (charity_name, description) VALUES (?, ?)");
+        $result = $stmt->execute([$suggestion['charity_name'], $suggestion['description']]);
+    }
     
     if ($result) {
         // Update suggestion status

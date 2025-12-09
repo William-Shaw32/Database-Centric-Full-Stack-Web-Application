@@ -219,13 +219,13 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
             
             <div class="action-buttons">
                 <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
-                    <input type="hidden" name="action" value="approve">
+                    <input type="hidden" name="action" value="approve_publication">
                     <input type="hidden" name="pub_id" value="<?php echo $pub['pub_id']; ?>">
                     <button type="submit" class="approve-btn">Approve Publication</button>
                 </form>
                 
                 <form method="POST" action="../../backend/handlers/handle_moderation.php" style="display: inline;">
-                    <input type="hidden" name="action" value="reject">
+                    <input type="hidden" name="action" value="reject_publication">
                     <input type="hidden" name="pub_id" value="<?php echo $pub['pub_id']; ?>">
                     <input type="hidden" name="author_id" value="<?php echo $pub['author_id']; ?>">
                     <input type="text" name="rejection_reason" placeholder="Reason for rejection (required)" required style="width: 300px;">
