@@ -169,7 +169,7 @@ if (isset($_SESSION['pseudonym'])) {
         <?php if ($role === 'administrator'): ?>
             <li><a href="admin_page.php">Administrator Panel</a></li>
         <?php endif; ?>
-        <li><a href="crud_page.php">CRUD Operations</a></li>
+         <li><a href="statistics_page.php">View CFP Statistics</a></li>
         <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
     <?php else: ?>
         <li><a href="login_page.php">Log In</a></li>

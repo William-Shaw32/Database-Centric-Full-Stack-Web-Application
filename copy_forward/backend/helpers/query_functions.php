@@ -1658,4 +1658,437 @@ function get_sent_messages($pdo, $member_id) {
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// ============================================
+// STATISTICS CONFIGURATION
+// ============================================
+
+// Flag to enable/disable public statistics display
+// Set to false to hide statistics from public view
+define('STATISTICS_ENABLED', true);
+
+// ============================================
+// STATISTICS HELPER FUNCTIONS
+// ============================================
+
+/**
+ * Check if statistics feature is enabled
+ * @return bool
+ */
+function is_statistics_enabled() {
+    return defined('STATISTICS_ENABLED') && STATISTICS_ENABLED === true;
+}
+
+/**
+ * Get available years for statistics filtering
+ * @param PDO $pdo
+ * @return array of years
+ */
+function get_available_statistics_years($pdo) {
+    $years = [];
+    
+    try {
+        // Get years from publications and downloads
+        $stmt = $pdo->query("
+            SELECT DISTINCT YEAR(upload_time) as year 
+            FROM publications 
+            WHERE upload_time IS NOT NULL AND moderation_status = 'approved'
+            ORDER BY year DESC
+        ");
+        $results = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $years = array_filter($results); // Remove nulls
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    // If no years found, return current year
+    if (empty($years)) {
+        $years = [date('Y')];
+    }
+    
+    return $years;
+}
+
+/**
+ * Get content growth statistics (publications, downloads, members per year)
+ * @param PDO $pdo
+ * @return array
+ */
+function get_content_growth_statistics($pdo) {
+    $stats = [];
+    
+    try {
+        // First get all available years
+        $years_query = $pdo->query("
+            SELECT DISTINCT year FROM (
+                SELECT YEAR(upload_time) as year FROM publications WHERE moderation_status = 'approved' AND upload_time IS NOT NULL
+                UNION
+                SELECT YEAR(created_at) as year FROM members WHERE created_at IS NOT NULL
+            ) all_years
+            WHERE year IS NOT NULL
+            ORDER BY year DESC
+        ");
+        $years = $years_query->fetchAll(PDO::FETCH_COLUMN);
+        
+        foreach ($years as $year) {
+            // Publications count for this year
+            $pub_stmt = $pdo->prepare("SELECT COUNT(*) FROM publications WHERE moderation_status = 'approved' AND YEAR(upload_time) = ?");
+            $pub_stmt->execute([$year]);
+            $pubs = (int)$pub_stmt->fetchColumn();
+            
+            // Downloads count for this year
+            $dl_stmt = $pdo->prepare("SELECT COUNT(*) FROM download_Rel WHERE YEAR(download_time) = ?");
+            $dl_stmt->execute([$year]);
+            $downloads = (int)$dl_stmt->fetchColumn();
+            
+            // Members count for this year
+            $mem_stmt = $pdo->prepare("SELECT COUNT(*) FROM members WHERE YEAR(created_at) = ?");
+            $mem_stmt->execute([$year]);
+            $members = (int)$mem_stmt->fetchColumn();
+            
+            $stats[] = [
+                'year' => $year,
+                'publications' => $pubs,
+                'downloads' => $downloads,
+                'members' => $members
+            ];
+        }
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
+/**
+ * Get annual access statistics (downloads per year)
+ * @param PDO $pdo
+ * @return array
+ */
+function get_annual_access_statistics($pdo) {
+    $stats = [];
+    
+    try {
+        $stmt = $pdo->query("
+            SELECT 
+                YEAR(download_time) as year,
+                COUNT(*) as downloads
+            FROM download_Rel
+            WHERE download_time IS NOT NULL
+            GROUP BY YEAR(download_time)
+            ORDER BY year DESC
+        ");
+        $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        // If no download data, get years from publications
+        if (empty($stats)) {
+            $stmt = $pdo->query("
+                SELECT DISTINCT YEAR(upload_time) as year, 0 as downloads
+                FROM publications 
+                WHERE moderation_status = 'approved' AND upload_time IS NOT NULL
+                ORDER BY year DESC
+            ");
+            $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
+/**
+ * Get access statistics by country/organization
+ * Extracts country from member's organization or address field
+ * @param PDO $pdo
+ * @param int|null $year Optional year filter
+ * @return array
+ */
+function get_access_by_country_statistics($pdo, $year = null) {
+    $stats = [];
+    
+    try {
+        $yearCondition = "";
+        $params = [];
+        
+        if ($year) {
+            $yearCondition = "WHERE YEAR(d.download_time) = ?";
+            $params[] = $year;
+        }
+        
+        // First check if there are any downloads
+        $check = $pdo->query("SELECT COUNT(*) FROM download_Rel");
+        $has_downloads = (int)$check->fetchColumn() > 0;
+        
+        if ($has_downloads) {
+            // Extract country from organization field
+            $stmt = $pdo->prepare("
+                SELECT 
+                    CASE 
+                        WHEN m.organization LIKE '%Canada%' OR m.address LIKE '%Canada%' THEN 'Canada'
+                        WHEN m.organization LIKE '%USA%' OR m.organization LIKE '%United States%' OR m.address LIKE '%USA%' OR m.address LIKE '%United States%' THEN 'United States'
+                        WHEN m.organization LIKE '%UK%' OR m.organization LIKE '%United Kingdom%' OR m.address LIKE '%UK%' OR m.address LIKE '%United Kingdom%' THEN 'United Kingdom'
+                        WHEN m.organization LIKE '%France%' OR m.address LIKE '%France%' THEN 'France'
+                        WHEN m.organization LIKE '%Germany%' OR m.address LIKE '%Germany%' THEN 'Germany'
+                        WHEN m.organization LIKE '%China%' OR m.address LIKE '%China%' THEN 'China'
+                        WHEN m.organization LIKE '%Japan%' OR m.address LIKE '%Japan%' THEN 'Japan'
+                        WHEN m.organization LIKE '%India%' OR m.address LIKE '%India%' THEN 'India'
+                        WHEN m.organization LIKE '%Australia%' OR m.address LIKE '%Australia%' THEN 'Australia'
+                        WHEN m.organization LIKE '%Brazil%' OR m.address LIKE '%Brazil%' THEN 'Brazil'
+                        WHEN m.organization LIKE '%Mexico%' OR m.address LIKE '%Mexico%' THEN 'Mexico'
+                        WHEN m.organization LIKE '%Spain%' OR m.address LIKE '%Spain%' THEN 'Spain'
+                        WHEN m.organization LIKE '%Italy%' OR m.address LIKE '%Italy%' THEN 'Italy'
+                        WHEN m.organization LIKE '%Netherlands%' OR m.address LIKE '%Netherlands%' THEN 'Netherlands'
+                        WHEN m.organization LIKE '%Sweden%' OR m.address LIKE '%Sweden%' THEN 'Sweden'
+                        WHEN m.organization LIKE '%Switzerland%' OR m.address LIKE '%Switzerland%' THEN 'Switzerland'
+                        WHEN m.organization LIKE '%Singapore%' OR m.address LIKE '%Singapore%' THEN 'Singapore'
+                        WHEN m.organization LIKE '%South Korea%' OR m.address LIKE '%Korea%' THEN 'South Korea'
+                        ELSE COALESCE(SUBSTRING_INDEX(m.organization, ',', -1), 'Unknown')
+                    END as country,
+                    COUNT(*) as downloads
+                FROM download_Rel d
+                JOIN members m ON d.member_id = m.member_id
+                $yearCondition
+                GROUP BY country
+                ORDER BY downloads DESC
+                LIMIT 20
+            ");
+            $stmt->execute($params);
+            $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            // No downloads yet - show member distribution by organization
+            $stmt = $pdo->query("
+                SELECT 
+                    CASE 
+                        WHEN organization LIKE '%Canada%' OR address LIKE '%Canada%' THEN 'Canada'
+                        WHEN organization LIKE '%USA%' OR organization LIKE '%United States%' OR address LIKE '%USA%' OR address LIKE '%United States%' THEN 'United States'
+                        WHEN organization LIKE '%UK%' OR organization LIKE '%United Kingdom%' OR address LIKE '%UK%' OR address LIKE '%United Kingdom%' THEN 'United Kingdom'
+                        ELSE COALESCE(SUBSTRING_INDEX(organization, ',', -1), 'Unknown')
+                    END as country,
+                    COUNT(*) as downloads
+                FROM members
+                GROUP BY country
+                ORDER BY downloads DESC
+                LIMIT 20
+            ");
+            $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
+/**
+ * Get access statistics by author
+ * @param PDO $pdo
+ * @param int|null $year Optional year filter
+ * @return array
+ */
+function get_access_by_author_statistics($pdo, $year = null) {
+    $stats = [];
+    
+    try {
+        $yearCondition = "";
+        $params = [];
+        
+        if ($year) {
+            $yearCondition = "AND YEAR(d.download_time) = ?";
+            $params[] = $year;
+        }
+        
+        $stmt = $pdo->prepare("
+            SELECT 
+                m.member_id,
+                m.pseudonym,
+                COUNT(DISTINCT p.pub_id) as publication_count,
+                COUNT(d.download_id) as downloads
+            FROM members m
+            JOIN publications p ON m.member_id = p.author_id AND p.moderation_status = 'approved'
+            LEFT JOIN download_Rel d ON p.pub_id = d.pub_id $yearCondition
+            GROUP BY m.member_id, m.pseudonym
+            ORDER BY downloads DESC, publication_count DESC
+            LIMIT 20
+        ");
+        $stmt->execute($params);
+        $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
+/**
+ * Get top downloaded authors (ranked) - includes authors with 0 downloads
+ * @param PDO $pdo
+ * @param int $limit Number of authors to return
+ * @return array
+ */
+function get_top_downloaded_authors($pdo, $limit = 10) {
+    $stats = [];
+    
+    try {
+        $stmt = $pdo->prepare("
+            SELECT 
+                m.member_id,
+                m.pseudonym,
+                m.orcid_id,
+                COUNT(DISTINCT p.pub_id) as publication_count,
+                COALESCE(SUM(download_counts.downloads), 0) as total_downloads
+            FROM members m
+            JOIN publications p ON m.member_id = p.author_id AND p.moderation_status = 'approved'
+            LEFT JOIN (
+                SELECT pub_id, COUNT(*) as downloads
+                FROM download_Rel
+                GROUP BY pub_id
+            ) download_counts ON p.pub_id = download_counts.pub_id
+            GROUP BY m.member_id, m.pseudonym, m.orcid_id
+            ORDER BY total_downloads DESC, publication_count DESC
+            LIMIT ?
+        ");
+        $stmt->execute([$limit]);
+        $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
+/**
+ * Get top downloaded publications - includes publications with 0 downloads
+ * @param PDO $pdo
+ * @param int $limit Number of publications to return
+ * @return array
+ */
+function get_top_downloaded_publications($pdo, $limit = 10) {
+    $stats = [];
+    
+    try {
+        $stmt = $pdo->prepare("
+            SELECT 
+                p.pub_id,
+                p.title,
+                p.topic,
+                p.upload_time,
+                p.author_id,
+                m.pseudonym as author_name,
+                COALESCE(COUNT(d.download_id), 0) as download_count
+            FROM publications p
+            JOIN members m ON p.author_id = m.member_id
+            LEFT JOIN download_Rel d ON p.pub_id = d.pub_id
+            WHERE p.moderation_status = 'approved'
+            GROUP BY p.pub_id, p.title, p.topic, p.upload_time, p.author_id, m.pseudonym
+            ORDER BY download_count DESC, p.upload_time DESC
+            LIMIT ?
+        ");
+        $stmt->execute([$limit]);
+        $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
+/**
+ * Get total publications count (approved only)
+ * @param PDO $pdo
+ * @return int
+ */
+function get_total_publications_count($pdo) {
+    try {
+        $stmt = $pdo->query("SELECT COUNT(*) FROM publications WHERE moderation_status = 'approved'");
+        return (int)$stmt->fetchColumn();
+    } catch (PDOException $e) {
+        return 0;
+    }
+}
+
+/**
+ * Get total downloads count
+ * @param PDO $pdo
+ * @return int
+ */
+function get_total_downloads_count($pdo) {
+    try {
+        $stmt = $pdo->query("SELECT COUNT(*) FROM download_Rel");
+        return (int)$stmt->fetchColumn();
+    } catch (PDOException $e) {
+        return 0;
+    }
+}
+
+/**
+ * Get total members count
+ * @param PDO $pdo
+ * @return int
+ */
+function get_total_members_count($pdo) {
+    try {
+        $stmt = $pdo->query("SELECT COUNT(*) FROM members");
+        return (int)$stmt->fetchColumn();
+    } catch (PDOException $e) {
+        return 0;
+    }
+}
+
+/**
+ * Get total donations amount
+ * @param PDO $pdo
+ * @return float
+ */
+function get_total_donations_amount($pdo) {
+    try {
+        $stmt = $pdo->query("SELECT COALESCE(SUM(amount), 0) FROM donations");
+        return (float)$stmt->fetchColumn();
+    } catch (PDOException $e) {
+        return 0.0;
+    }
+}
+
+/**
+ * Get monthly statistics for a specific year
+ * @param PDO $pdo
+ * @param int $year
+ * @return array
+ */
+function get_monthly_statistics($pdo, $year) {
+    $stats = [];
+    
+    try {
+        $stmt = $pdo->prepare("
+            SELECT 
+                months.month,
+                COALESCE(downloads.count, 0) as downloads,
+                COALESCE(pubs.count, 0) as publications
+            FROM (
+                SELECT 1 as month UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 
+                UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 
+                UNION SELECT 9 UNION SELECT 10 UNION SELECT 11 UNION SELECT 12
+            ) months
+            LEFT JOIN (
+                SELECT MONTH(download_time) as month, COUNT(*) as count
+                FROM download_Rel
+                WHERE YEAR(download_time) = ?
+                GROUP BY MONTH(download_time)
+            ) downloads ON months.month = downloads.month
+            LEFT JOIN (
+                SELECT MONTH(upload_time) as month, COUNT(*) as count
+                FROM publications
+                WHERE YEAR(upload_time) = ? AND moderation_status = 'approved'
+                GROUP BY MONTH(upload_time)
+            ) pubs ON months.month = pubs.month
+            ORDER BY months.month
+        ");
+        $stmt->execute([$year, $year]);
+        $stats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Return empty array on error
+    }
+    
+    return $stats;
+}
+
 ?>
