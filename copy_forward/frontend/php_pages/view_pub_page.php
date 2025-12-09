@@ -332,7 +332,7 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
     <!-- Author can send PRIVATE message to commenter -->
     <?php if ($comment['member_id'] != $member_id): ?>
     <details style="margin-top: 10px; background-color: #f5f5f5; padding: 10px; border-radius: 5px;">
-        <summary style="cursor: pointer; color: #2196F3;">📧 Send Private Message to <?php echo htmlspecialchars($comment['commenter_name']); ?></summary>
+        <summary style="cursor: pointer; color: #2196F3;"> Send Private Message to <?php echo htmlspecialchars($comment['commenter_name']); ?></summary>
         <form method="POST" action="../../backend/handlers/handle_message.php" style="margin-top: 10px;">
             <input type="hidden" name="action" value="send">
             <input type="hidden" name="recipient_id" value="<?php echo $comment['member_id']; ?>">
