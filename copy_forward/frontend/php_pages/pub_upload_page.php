@@ -50,8 +50,54 @@ $pending_pubs = get_author_pending_publications($pdo, $_SESSION['member_id']);
 <head>
     <title>Upload Publication</title>
     <meta charset="UTF-8">
+    <style>
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        form 
+        {
+            font-size: 18px;
+        }
+        form label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        form input[type="text"],
+        form button {
+            font-size: 18px; 
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
+
 <body>
+<div class="container">
+    
+    <div class="nav-links">
+        <a href="home_page.php">← Return to Home</a>
+        <a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">View My Author Page</a>
+    </div>
     <h1>Upload Publication</h1>
     <p>You are logged in as: <strong><?php echo htmlspecialchars($_SESSION['pseudonym']); ?></strong></p>
     <br>
@@ -83,21 +129,18 @@ $pending_pubs = get_author_pending_publications($pdo, $_SESSION['member_id']);
     <?php endif; ?>
     
     <form action="../../backend/handlers/handle_pub_upload.php" method="post">
-        <label for="title">Title: *</label><br>
+        <label for="title">Title: *</label>
         <input type="text" id="title" name="title" required size="60"><br><br>
         
-        <label for="topic">Topic:</label><br>
+        <label for="topic">Topic:</label>
         <input type="text" id="topic" name="topic" size="60"><br><br>
         
-        <label for="content">Content: *</label><br>
+        <label for="content">Content: *</label>
         <textarea id="content" name="content" required style="width: 500px; height: 200px;"></textarea><br><br>
         
-        <input type="submit" value="Submit for Review">
+        <button type="submit">Submit for Review</button>
     </form>
     <br><br>
-    
-    <a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">View My Author Page</a><br><br>
-    <a href="home_page.php">Return to Home</a><br><br>
     
 <?php
 if ($success_message !== null)
@@ -106,5 +149,6 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
     <?php endif; ?>
+</div>
 </body>
 </html>

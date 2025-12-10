@@ -124,10 +124,25 @@ try {
                        border-radius: 5px; margin-bottom: 15px; }
         .error-msg { color: red; font-weight: bold; padding: 10px; background-color: #ffebee; 
                      border-radius: 5px; margin-bottom: 15px; }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 
 <body>
+
+<div class="nav-links">
+    <a href="home_page.php">← Return to Home</a>
+</div>
 <h1>My Profile</h1>
 
 <?php if ($success_message): ?>
@@ -371,9 +386,6 @@ function validatePassword() {
 </div>
 
 <?php endif; ?>
-
-<hr>
-<p><a href="home_page.php">Return to Home</a></p>
 
 </body>
 </html>

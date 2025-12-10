@@ -70,10 +70,49 @@ $twofa_enabled = is_matrix_2fa_enabled();
             margin: 10px 0;
             max-width: 400px;
         }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+        form 
+        {
+            font-size: 18px;
+        }
+        form label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        form input[type="text"],
+        form select,
+        form button {
+            font-size: 18px; 
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
     </style>
 </head>
 
 <body>
+<div class="container">
 <h1>Login</h1>
 
 <?php if ($twofa_enabled): ?>
@@ -92,16 +131,19 @@ $twofa_enabled = is_matrix_2fa_enabled();
 
 <!-- Form to login to account -->
 <form method="POST" action="../../backend/handlers/handle_login.php"> 
-    <label>Email Address:</label><br><br>
+    <label>Email Address:</label>
     <input type="email" name="email_address" required style="width: 300px; padding: 5px;"><br><br>
-    <label>Password:</label><br><br>
+    <label>Password:</label>
     <input type="password" name="password" required style="width: 300px; padding: 5px;"><br><br><br>
     <button type="submit">Login</button>
 </form>
+<br><br><br>
 
+<div class="nav-links">
+    <a href="create_account_page.php">Create new account</a><br><br>
+    <a href="home_page.php">Browse as guest</a>
+</div>
 <br><br>
-<a href="create_account_page.php">Create new account</a><br><br>
-<a href="home_page.php">Browse as guest</a><br><br>
 
 <?php
 # Prints any messages if they exist
@@ -111,5 +153,6 @@ if ($error_message !== null)
     echo '<div class="error-message">' . htmlspecialchars($error_message) . '</div>';
 ?>
 
+</div>
 </body>
 </html>

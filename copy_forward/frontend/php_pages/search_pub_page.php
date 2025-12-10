@@ -47,18 +47,18 @@ unset($_SESSION['error_message']); # Unsets the error message
             border-bottom: 2px solid #007bff;
             padding-bottom: 10px;
         }
-        .search-form 
+        form 
         {
             font-size: 18px;
         }
-        .search-form label {
+        form label {
             display: block;
             margin-bottom: 6px;
             font-weight: 500;
         }
-        .search-form input[type="text"],
-        .search-form select,
-        .search-form button {
+        form input[type="text"],
+        form select,
+        form button {
             font-size: 18px; 
             padding: 8px 12px;
             margin-bottom: 12px;
@@ -76,7 +76,7 @@ unset($_SESSION['error_message']); # Unsets the error message
 </div>
 <h1>Search for Publications</h1><br><br>
 
-<form class="search-form" method="POST" action="../../backend/handlers/handle_search_pub.php">
+<form method="POST" action="../../backend/handlers/handle_search_pub.php">
     
     <label for="sort_dropdown">Sort by: </label>
     <select name="sort_dropdown", id="sort_dropdown">

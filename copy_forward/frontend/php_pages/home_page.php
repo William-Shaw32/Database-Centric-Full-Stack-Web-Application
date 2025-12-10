@@ -124,9 +124,109 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
 <head>
     <title>Home - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 220px;
+            height: 100%;
+            background-color: #f8f8f8;
+            border-right: 1px solid #ccc;
+            padding: 20px;
+        }
+        .sidebar h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+        .sidebar ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .sidebar li {
+            margin-bottom: 12px;
+        }
+        .sidebar a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .sidebar a:hover {
+            color: #005bbb;
+        }
+        .content {
+            margin-left: 240px;
+            padding: 20px;
+        }
+        .content-inner {
+            max-width: 1200px;    
+            margin: 0 auto;       
+        }
+        .content-inner a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        table {
+            border-collapse: collapse;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            padding: 14px 18px;
+            font-size: 20px;
+            text-align: center;
+        }
+        table td:first-child {
+            text-align: left;
+        }
+        table a {
+            color: #007bff;           
+            text-decoration: none;    
+            font-weight: 500;       
+        }
+        table a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 
 <body>
+    
+<!-- Navigation Menu -->
+<div class="sidebar">
+<h2>Navigation</h2>
+<ul>
+    <li><a href="search_pub_page.php">Search for Publications</a></li>
+    <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
+    <?php if (isset($_SESSION['member_id'])): ?>
+        <li><a href="my_profile_page.php">My Profile</a></li>
+        <li><a href="invite_page.php">Invite New Members</a></li>
+        <li><a href="messages_page.php">Messages</a></li>
+        <li><a href="committees_page.php">Committees <?php if ($voteable_count > 0): ?>(<?php echo $voteable_count; ?> votes pending)<?php endif; ?></a></li>
+        <li><a href="warnings_page.php">My Warnings</a></li>
+        <?php if ($role === 'moderator' || $role === 'administrator'): ?>
+            <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?>(<?php echo $pending_count; ?> pending)<?php endif; ?></a></li>
+        <?php endif; ?>
+        <?php if ($role === 'administrator'): ?>
+            <li><a href="admin_page.php">Administrator Panel</a></li>
+        <?php endif; ?>
+         <li><a href="statistics_page.php">View CFP Statistics</a></li>
+        <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
+    <?php else: ?>
+        <li><a href="login_page.php">Log In</a></li>
+    <?php endif; ?>
+</ul>
+</div>
+
+<div class="content">
+<div class="content-inner">
 <h1>CopyForward Publishing System</h1>
 <?php
 if (isset($_SESSION['pseudonym'])) {
@@ -150,34 +250,6 @@ if (isset($_SESSION['pseudonym'])) {
 <a href="committees_page.php">View and Vote</a></p>
 <?php endif; ?>
 
-<hr>
-
-<!-- Navigation Menu -->
-<h2>Navigation</h2>
-<ul>
-    <li><a href="search_pub_page.php">Search for Publications</a></li>
-    <li><a href="pub_upload_page.php" id="upload_link">Upload Publication</a></li>
-    <?php if (isset($_SESSION['member_id'])): ?>
-        <li><a href="my_profile_page.php">My Profile</a></li>
-        <li><a href="invite_page.php">Invite New Members</a></li>
-        <li><a href="messages_page.php">Messages</a></li>
-        <li><a href="committees_page.php">Committees <?php if ($voteable_count > 0): ?>(<?php echo $voteable_count; ?> votes pending)<?php endif; ?></a></li>
-        <li><a href="warnings_page.php">My Warnings</a></li>
-        <?php if ($role === 'moderator' || $role === 'administrator'): ?>
-            <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?>(<?php echo $pending_count; ?> pending)<?php endif; ?></a></li>
-        <?php endif; ?>
-        <?php if ($role === 'administrator'): ?>
-            <li><a href="admin_page.php">Administrator Panel</a></li>
-        <?php endif; ?>
-         <li><a href="statistics_page.php">View CFP Statistics</a></li>
-        <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
-    <?php else: ?>
-        <li><a href="login_page.php">Log In</a></li>
-    <?php endif; ?>
-</ul>
-
-<hr>
-
 <!-- Popular Items Section -->
 <h2>Most Popular Publications</h2>
 <?php if (empty($popular_items)): ?>
@@ -200,8 +272,7 @@ if (isset($_SESSION['pseudonym'])) {
         <?php endforeach; ?>
     </table>
 <?php endif; ?>
-
-<hr>
+<br><br>
 
 <!-- New Items Section -->
 <h2>Newest Publications</h2>
@@ -225,8 +296,7 @@ if (isset($_SESSION['pseudonym'])) {
         <?php endforeach; ?>
     </table>
 <?php endif; ?>
-
-<hr>
+<br><br>
 
 <!-- Authors List Section -->
 <h2>Authors</h2>
@@ -246,8 +316,7 @@ if (isset($_SESSION['pseudonym'])) {
         <?php endforeach; ?>
     </table>
 <?php endif; ?>
-
-<hr>
+<br><br><br>
 
 <!-- Messages -->
 <?php
@@ -268,5 +337,7 @@ if ($error_message !== null)
         }
     });
 </script>
+</div>
+</div>
 </body>
 </html>
