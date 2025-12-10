@@ -24,9 +24,57 @@ $filtered_pubs = $filtered_pubs ?? [];  // In case page visited directly
 <head>
     <title>Home - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            padding: 14px 18px;
+            font-size: 24px;
+            text-align: center;
+        }
+        table td:first-child {
+            text-align: left;
+        }
+        table a {
+            color: #007bff;           
+            text-decoration: none;    
+            font-weight: 500;       
+        }
+        table a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 
 <body>
+<div class="container">
+    
+<div class="nav-links">
+    <a href="../../frontend/php_pages/home_page.php">← Return to Home</a>
+    <a href="../../frontend/php_pages/search_pub_page.php">Make another search</a>
+</div>
 <h1>Publication Search Results</h1>
 
 <!-- Search Results Table -->
@@ -53,7 +101,9 @@ $filtered_pubs = $filtered_pubs ?? [];  // In case page visited directly
         <?php endforeach; ?>
     </table><br><br>
 <?php endif; ?>
-<a href="../../frontend/php_pages/search_pub_page.php">Make another search</a><br><br>
-<a href="../../frontend/php_pages/home_page.php">Return to Home</a><br><br>
+<div class="nav-links">
+    <a href="../../frontend/php_pages/search_pub_page.php">Make another search</a>
+</div>
+</div>
 </body>
 </html>
