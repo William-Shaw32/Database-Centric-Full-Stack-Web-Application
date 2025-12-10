@@ -170,9 +170,68 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
 <head>
     <title><?php echo htmlspecialchars($publication['title']); ?> - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        table {
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 14px 18px;
+            font-size: 20px;
+            text-align: center;
+        }
+        table td:first-child {
+            text-align: left;
+        }
+        table a {
+            color: #007bff;           
+            text-decoration: none;    
+            font-weight: 500;       
+        }
+        table a:hover {
+            text-decoration: underline;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+        .actions a {
+            display: inline-block;
+            padding: 8px 16px;
+            margin: 4px 8px 4px 0;
+            font-size: 16px;
+            text-decoration: none;
+            background-color: #4da3ff;
+            color: #fff;
+            border: 1px solid #004499;
+            border-radius: 4px;
+        }
+        .actions a:hover {
+            background-color: #007bff;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+    </style>
 </head>
 
 <body>
+<div class="nav-links">
+    <a href="home_page.php">← Return to Home</a>
+</div>
 <h1><?php echo htmlspecialchars($publication['title']); ?></h1>
 
 <?php if ($publication['moderation_status'] !== 'approved'): ?>
@@ -215,17 +274,8 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
     </tr>
 </table>
 
-<hr>
-
-<h2>Content</h2>
-<div style="border: 1px solid #ccc; padding: 10px;">
-    <?php echo nl2br(htmlspecialchars($publication['content'])); ?>
-</div>
-
-<hr>
-
 <!-- Actions Section -->
-<h2>Actions</h2>
+<div class="actions">
 <?php if (isset($_SESSION['member_id'])): ?>
     <?php if ($publication['moderation_status'] === 'approved'): ?>
         <p><a href="../../backend/handlers/handle_download.php?pub_id=<?php echo $pub_id; ?>">Download this publication</a></p>
@@ -238,8 +288,9 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
 <?php else: ?>
     <p><a href="login_page.php">Log in</a> to download this publication or leave comments.</p>
 <?php endif; ?>
+</div>
 
-<hr>
+<br>
 
 <!-- Plagiarism Discussion Section (for committee members) -->
 <?php if ($is_plagiarism_committee_member && $publication['moderation_status'] === 'approved' && !$is_author): ?>
@@ -266,7 +317,7 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
         <button type="submit">Start Plagiarism Discussion</button>
     </form>
 <?php endif; ?>
-<hr>
+<br>
 <?php endif; ?>
 
 <!-- Appeal Section (for blacklisted authors) -->
@@ -290,7 +341,7 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
 <h2>Plagiarism Vote in Progress</h2>
 <p>This publication is currently under review for plagiarism. As someone who downloaded this publication, you are eligible to vote.</p>
 <p><a href="discussion_page.php?discussion_id=<?php echo $active_discussion['discussion_id']; ?>">View Discussion and Vote</a></p>
-<hr>
+<br>
 <?php endif; ?>
 
 <!-- Comments Section (only for approved publications) -->
@@ -368,7 +419,12 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
 <?php endif; ?>
 <?php endif; ?>
 
-<hr>
+<br><br>
+
+<h2>Content</h2>
+<div style="border: 1px solid #ccc; padding: 10px;">
+    <?php echo nl2br(htmlspecialchars($publication['content'])); ?>
+</div>
 
 <!-- Messages -->
 <?php
@@ -378,6 +434,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>

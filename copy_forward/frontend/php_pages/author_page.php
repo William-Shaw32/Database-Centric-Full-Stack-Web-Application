@@ -149,9 +149,54 @@ try {
 <head>
     <title><?php echo htmlspecialchars($author['pseudonym']); ?> - Author Page - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        table {
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 14px 18px;
+            font-size: 20px;
+            text-align: center;
+        }
+        table td:first-child {
+            text-align: left;
+        }
+        table a {
+            color: #007bff;           
+            text-decoration: none;    
+            font-weight: 500;       
+        }
+        table a:hover {
+            text-decoration: underline;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+    </style>
 </head>
 
 <body>
+
+<div class="nav-links">
+    <a href="home_page.php">← Return to Home</a>
+    <?php if ($is_owner && !$is_blacklisted): ?>
+    <a href="pub_upload_page.php">Upload New Publication</a>
+    <?php endif; ?>
+</div>
+    
 <h1>Author: <?php echo htmlspecialchars($author['pseudonym']); ?></h1>
 
 <?php if ($is_blacklisted): ?>
@@ -174,7 +219,7 @@ try {
     </tr>
     <tr>
         <td><strong>Plagiarism Strikes:</strong></td>
-        <td><?php echo $blacklist_count; ?> / 3 (3 = blacklisted)</td>
+        <td><?php echo $blacklist_count; ?> / 3</td>
     </tr>
     <tr>
         <td><strong>Total Published Works:</strong></td>
@@ -189,8 +234,7 @@ try {
         <td>$<?php echo number_format($total_donations, 2); ?></td>
     </tr>
 </table>
-
-<hr>
+<br><br><br>
 
 <?php if ($is_owner && !empty($pending_publications)): ?>
 <h2>Pending Publications (<?php echo count($pending_publications); ?>)</h2>
@@ -211,7 +255,7 @@ try {
         </tr>
     <?php endforeach; ?>
 </table>
-<hr>
+<br><br><br>
 <?php endif; ?>
 
 <?php if ($is_owner && !empty($pending_updates)): ?>
@@ -233,7 +277,7 @@ try {
         </tr>
     <?php endforeach; ?>
 </table>
-<hr>
+<br><br><br>
 <?php endif; ?>
 
 <?php if ($is_owner && !empty($rejected_publications)): ?>
@@ -254,7 +298,7 @@ try {
         </tr>
     <?php endforeach; ?>
 </table>
-<hr>
+<br><br><br>
 <?php endif; ?>
 
 <h2>Published Works</h2>
@@ -281,13 +325,10 @@ try {
             </tr>
         <?php endforeach; ?>
     </table>
+    <br><br><br>
 <?php endif; ?>
-
-<hr>
-
-<?php if ($is_owner && !$is_blacklisted): ?>
-<p><a href="pub_upload_page.php">Upload New Publication</a></p>
-<?php elseif ($is_owner && $is_blacklisted): ?>
+    
+<?php if ($is_owner && $is_blacklisted): ?>
 <p><strong>You cannot upload new publications because you are blacklisted.</strong></p>
 <?php endif; ?>
 
@@ -298,6 +339,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>
