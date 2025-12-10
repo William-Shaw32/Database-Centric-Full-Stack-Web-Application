@@ -292,6 +292,21 @@ CREATE TABLE IF NOT EXISTS appeal_votes
     UNIQUE KEY unique_appeal_vote (appeal_id, member_id)
 );
 
+-- For invitation codes
+CREATE TABLE IF NOT EXISTS invitation_codes 
+(
+    code_id INT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(8) UNIQUE NOT NULL,
+    created_by INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    used_by INT NULL,
+    used_at DATETIME NULL,
+    is_used BOOLEAN NOT NULL DEFAULT 0,
+    FOREIGN KEY (created_by) REFERENCES members(member_id),
+    FOREIGN KEY (used_by) REFERENCES members(member_id)
+ );
+
 -- Insert default committees
 INSERT IGNORE INTO committees (committee_name, description) VALUES 
     ('Plagiarism Review Committee', 'Committee responsible for reviewing and discussing potential plagiarism cases'),

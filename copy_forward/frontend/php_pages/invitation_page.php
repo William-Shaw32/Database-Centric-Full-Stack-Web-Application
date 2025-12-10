@@ -67,6 +67,19 @@ try {
             margin: 20px 0;
             border-radius: 5px;
         }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
     </style>
 </head>
 

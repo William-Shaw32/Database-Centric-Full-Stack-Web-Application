@@ -35,7 +35,7 @@ try {
             is_used BOOLEAN NOT NULL DEFAULT 0,
             FOREIGN KEY (created_by) REFERENCES members(member_id),
             FOREIGN KEY (used_by) REFERENCES members(member_id)
-        )
+        );
     ");
 }
 

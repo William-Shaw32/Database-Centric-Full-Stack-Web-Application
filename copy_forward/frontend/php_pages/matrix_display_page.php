@@ -39,6 +39,21 @@ $matrix_rows = explode("\n", $matrix_code);
 <head>
     <title>Account Created - Verification Matrix</title>
     <meta charset="UTF-8">
+    <style>
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 
 <body>
