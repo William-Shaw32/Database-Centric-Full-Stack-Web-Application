@@ -163,18 +163,6 @@ CREATE TABLE IF NOT EXISTS committees
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Committee membership (members volunteer for committees)
-CREATE TABLE IF NOT EXISTS committee_memberships
-(
-    membership_id INT AUTO_INCREMENT PRIMARY KEY,
-    committee_id INT NOT NULL,
-    member_id INT NOT NULL,
-    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (committee_id) REFERENCES committees(committee_id),
-    FOREIGN KEY (member_id) REFERENCES members(member_id),
-    UNIQUE KEY unique_committee_member (committee_id, member_id)
-);
-
 -- Committee members table (alternative simpler structure)
 CREATE TABLE IF NOT EXISTS committee_members
 (
