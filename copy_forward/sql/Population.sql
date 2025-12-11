@@ -2,7 +2,7 @@
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id)
     VALUES
-    ('AtlasKeeper', 'admin.atlas@cfp.global', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0002-9811-4720',
+    ('AtlasKeeper', 'admin@gmail.com', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0002-9811-4720',
     'Mara Isolde Renn', 'CopyForward HQ', '412 Crescent Road, Montreal, QC', 'mara.renn.recover@gmail.com',
     'administrator', NULL);
 
