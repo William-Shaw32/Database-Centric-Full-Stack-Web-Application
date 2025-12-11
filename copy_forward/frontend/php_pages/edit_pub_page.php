@@ -67,9 +67,56 @@ try {
 <head>
     <title>Edit Publication</title>
     <meta charset="UTF-8">
+    <style>
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        form 
+        {
+            font-size: 18px;
+        }
+        form label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        form input[type="text"],
+        form button {
+            font-size: 18px; 
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+    </style>
 </head>
 
 <body>
+<div class="container">
+
+<a href="home_page.php">← Return to Home</a>
+<a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">Return to My Author Page</a>
+<a href="view_pub_page.php?pub_id=<?php echo $pub_id; ?>">Cancel and Return to Publication</a>
+
 <h1>Edit Publication</h1>
 <p>Submit changes to your publication. Your update will be reviewed by a moderator before being applied.</p>
 <p><em>This is useful for fixing errors mentioned in comments.</em></p>
@@ -97,17 +144,15 @@ try {
     <textarea id="update_reason" name="update_reason" placeholder="e.g., Fixing typos mentioned in comments, Correcting factual errors, etc." style="width: 600px; height: 80px;"></textarea><br>
     <small>Providing a reason helps moderators understand your changes.</small><br><br>
     
-    <input type="submit" value="Submit Update for Review">
+    <button type="submit">Submit Update for Review</button>
 </form>
 <br>
 
 <p><strong>Note:</strong> Your update will be reviewed by a moderator. If approved, it will replace the current version of your publication.</p>
 
-<hr>
+<br>
 
 <a href="view_pub_page.php?pub_id=<?php echo $pub_id; ?>">Cancel and Return to Publication</a><br><br>
-<a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">Return to My Author Page</a><br><br>
-<a href="home_page.php">Return to Home</a><br><br>
 
 <?php
 if ($success_message !== null)
@@ -115,5 +160,6 @@ if ($success_message !== null)
 if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
+</div>
 </body>
 </html>
