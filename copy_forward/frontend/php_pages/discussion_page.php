@@ -251,9 +251,10 @@ if ($voting_active) {
 $total = $votes['total_votes'] ?? 0;
 $blacklist = $votes['blacklist_votes'] ?? 0;
 if ($total > 0) {
-    $required = ceil($total * 2 / 3);
+    $threshold = ceil($total * 2 / 3);
+    $remaining = max(0, $threshold - $blacklist);
     $percentage = round(($blacklist / $total) * 100, 1);
-    echo "<p>Current blacklist percentage: {$percentage}% ({$blacklist}/{$total}). Need {$required} votes for blacklist.</p>";
+    echo "<p>Current blacklist percentage: {$percentage}% ({$blacklist}/{$total}). Need {$remaining} votes for blacklist.</p>";
 }
 ?>
 
