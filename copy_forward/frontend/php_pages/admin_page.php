@@ -162,6 +162,14 @@ if (isset($_GET['view_donations'])) {
                      border-radius: 4px; text-align: center; }
         .stats-box .number { font-size: 24px; font-weight: bold; color: #1976D2; }
         .stats-box .label { font-size: 12px; color: #666; }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 
@@ -178,7 +186,7 @@ if (isset($_GET['view_donations'])) {
 <?php endif; ?>
 
 <!-- Navigation -->
-<p><a href="home_page.php">Return to Home</a> | <a href="moderation_page.php">Content Moderation</a></p>
+<p><a href="home_page.php">← Return to Home</a><a href="moderation_page.php">Content Moderation</a></p>
 
 <hr>
 

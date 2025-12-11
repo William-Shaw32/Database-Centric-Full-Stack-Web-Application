@@ -128,6 +128,14 @@ if ($view_message_id) {
     <title>Messages - CopyForward</title>
     <meta charset="UTF-8">
     <style>
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
         body { font-family: Arial, sans-serif; margin: 20px; max-width: 1000px; }
         
         .tabs { display: flex; border-bottom: 2px solid #ddd; margin-bottom: 20px; }
@@ -186,6 +194,7 @@ if ($view_message_id) {
 </head>
 
 <body>
+<a href="home_page.php">← Return to Home</a>
 <h1>📬 Messages</h1>
 
 <?php if ($success_message): ?>
@@ -343,9 +352,6 @@ if ($view_message_id) {
 <?php endif; ?>
 
 <?php endif; ?>
-
-<hr>
-<p><a href="home_page.php">Return to Home</a></p>
 
 </body>
 </html>

@@ -60,14 +60,33 @@ $unacknowledged = get_unacknowledged_warnings($pdo, $member_id);
             font-size: 24px;
             color: #f44336;
         }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 
 <body>
+<a href="home_page.php">← Return to Home</a>
 <h1>My Content Warnings</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?></p>
 
-<hr>
+<br><br>
 
 <h2>Warning Summary</h2>
 <p>Total Warnings: <span class="warning-count"><?php echo $member['warning_count']; ?></span></p>
@@ -82,7 +101,7 @@ $unacknowledged = get_unacknowledged_warnings($pdo, $member_id);
 </div>
 <?php endif; ?>
 
-<hr>
+<br><br>
 
 <h2>Warning History</h2>
 <?php if (empty($warnings)): ?>
@@ -110,7 +129,7 @@ $unacknowledged = get_unacknowledged_warnings($pdo, $member_id);
     <?php endforeach; ?>
 <?php endif; ?>
 
-<hr>
+<br><br>
 
 <h2>Understanding Warnings</h2>
 <p>Warnings are issued when content you submit is found to be uncivil or violates our content guidelines.</p>
@@ -120,7 +139,7 @@ $unacknowledged = get_unacknowledged_warnings($pdo, $member_id);
     <li>Please ensure all submissions follow community guidelines</li>
 </ul>
 
-<hr>
+<br><br>
 
 <!-- Messages -->
 <?php
@@ -130,6 +149,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>

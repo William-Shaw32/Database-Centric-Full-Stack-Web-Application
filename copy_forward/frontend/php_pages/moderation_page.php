@@ -55,6 +55,19 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
     <title>Content Moderation - CopyForward</title>
     <meta charset="UTF-8">
     <style>
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
         .pending-item {
             border: 1px solid #ddd;
             padding: 15px;
@@ -117,10 +130,34 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
         table th {
             background-color: #f5f5f5;
         }
+        .summary-block {
+        background-color: #f5f5f5;   
+        padding: 20px;
+        margin-bottom: 30px;
+        }
+        .summary-title {
+            border-left: 5px solid #4a90e2;   
+            padding-left: 10px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .summary-list {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 18px;
+        }
     </style>
 </head>
 
 <body>
+    
+<a href="home_page.php">← Return to Home</a>
+<?php if ($is_admin): ?>
+<a href="admin_page.php">Go to Admin Dashboard</a>
+<?php endif; ?>
+
 <h1>Content Moderation Dashboard</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?> 
    (<?php echo $is_admin ? 'Administrator' : 'Moderator'; ?>)</p>
@@ -132,15 +169,17 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
     <p style="color: red; font-weight: bold;"><?php echo htmlspecialchars($error_message); ?></p>
 <?php endif; ?>
 
-<h2>Summary</h2>
-<ul>
-    <li><strong>Pending Publications:</strong> <?php echo count($pending_publications); ?></li>
-    <li><strong>Pending Updates:</strong> <?php echo count($pending_updates); ?></li>
-    <li><strong>Pending Charity Suggestions:</strong> <?php echo count($pending_suggestions); ?></li>
-    <li><strong>Pending Committee Requests:</strong> <?php echo count($pending_committee_requests); ?></li>
+<div class="summary-block">
+<h2 class="summary-title">Summary</h2>
+<ul class="summary-list">
+    <li>Pending Publications: <?php echo count($pending_publications); ?></li>
+    <li>Pending Updates: <?php echo count($pending_updates); ?></li>
+    <li>Pending Charity Suggestions: <?php echo count($pending_suggestions); ?></li>
+    <li>Pending Committee Requests: <?php echo count($pending_committee_requests); ?></li>
 </ul>
+</div>
 
-<hr>
+<br>
 
 <!-- ============================================ -->
 <!-- PENDING COMMITTEE MEMBERSHIP REQUESTS -->
@@ -186,7 +225,7 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
     </table>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <!-- ============================================ -->
 <!-- PENDING PUBLICATIONS -->
@@ -236,7 +275,7 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
     <?php endforeach; ?>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <!-- ============================================ -->
 <!-- PENDING UPDATES -->
@@ -293,7 +332,7 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
     <?php endforeach; ?>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <!-- ============================================ -->
 <!-- PENDING CHARITY SUGGESTIONS -->
@@ -333,12 +372,7 @@ $pending_committee_requests = get_pending_committee_requests($pdo);
     <?php endforeach; ?>
 <?php endif; ?>
 
-<hr>
-
-<p><a href="home_page.php">Return to Home</a></p>
-<?php if ($is_admin): ?>
-<p><a href="admin_page.php">Go to Admin Dashboard</a></p>
-<?php endif; ?>
+<br>
 
 </body>
 </html>

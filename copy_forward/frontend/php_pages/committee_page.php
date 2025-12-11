@@ -83,9 +83,30 @@ if ($is_member && !$is_appeals_committee) {
 <head>
     <title><?php echo htmlspecialchars($committee['committee_name']); ?> - CopyForward</title>
     <meta charset="UTF-8">
+    <style>
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 
 <body>
+<a href="home_page.php">← Return to Home</a>
 <h1><?php echo htmlspecialchars($committee['committee_name']); ?></h1>
 <p><?php echo htmlspecialchars($committee['description']); ?></p>
 
@@ -207,6 +228,5 @@ if ($error_message !== null)
 ?>
 
 <a href="committees_page.php">Back to Committees</a><br><br>
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>

@@ -51,6 +51,24 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
     <title>Committees - CopyForward</title>
     <meta charset="UTF-8">
     <style>
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
         .pending-badge {
             background-color: #ffc107;
             color: #000;
@@ -72,15 +90,24 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
             margin: 15px 0;
             border-radius: 5px;
         }
+        table {
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 14px 18px;
+            font-size: 20px;
+            text-align: center;
+        }
     </style>
 </head>
 
 <body>
+<a href="home_page.php">← Return to Home</a>
 <h1>Committees</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?></p>
 <p>Committees discuss and vote on plagiarism cases. Members who download publications can vote on discussions.</p>
 
-<hr>
+<br><br>
 
 <?php if (!empty($voteable_discussions)): ?>
 <h2>🗳️ Your Pending Votes (<?php echo count($voteable_discussions); ?>)</h2>
@@ -101,7 +128,7 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
     </tr>
     <?php endforeach; ?>
 </table>
-<hr>
+<br><br>
 <?php endif; ?>
 
 <?php if (!empty($my_pending_requests)): ?>
@@ -160,7 +187,7 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
 </table>
 <?php endif; ?>
 
-<hr>
+<br><br>
 
 <h2>All Committees</h2>
 <table border="1" cellpadding="5">
@@ -200,7 +227,7 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
     <?php endforeach; ?>
 </table>
 
-<hr>
+<br><br>
 
 <?php
 if ($success_message !== null)
@@ -209,6 +236,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>

@@ -77,6 +77,24 @@ $active_codes = array_filter($my_codes, function($code) {
     <title>Invite New Members - CopyForward</title>
     <meta charset="UTF-8">
     <style>
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
         .invite-code-display {
             font-size: 32px;
             font-family: monospace;
@@ -131,6 +149,7 @@ $active_codes = array_filter($my_codes, function($code) {
 </head>
 
 <body>
+<a href="home_page.php">← Return to Home</a>
 <h1>Invite New Members</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?>!</p>
 
@@ -153,7 +172,7 @@ $active_codes = array_filter($my_codes, function($code) {
 </div>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <h2>Generate New Invite Code</h2>
 <p>Create an invite code to share with someone you want to invite to CopyForward.</p>
@@ -172,7 +191,7 @@ $active_codes = array_filter($my_codes, function($code) {
     <button type="submit">Generate Invite Code</button>
 </form>
 
-<hr>
+<br><br>
 
 <h2>My Invite Codes</h2>
 <?php if (empty($my_codes)): ?>
@@ -228,10 +247,6 @@ $active_codes = array_filter($my_codes, function($code) {
     <?php endforeach; ?>
 </table>
 <?php endif; ?>
-
-<hr>
-
-<p><a href="home_page.php">Return to Home</a></p>
 
 <script>
 function copyCode(code) {
