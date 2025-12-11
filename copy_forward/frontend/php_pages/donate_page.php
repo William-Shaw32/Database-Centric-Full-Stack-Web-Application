@@ -61,6 +61,24 @@ if ($pub_id === null) {
     <title>Make a Donation - CopyForward</title>
     <meta charset="UTF-8">
     <style>
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
         .allocation-section {
             background-color: #f5f5f5;
             padding: 15px;
@@ -101,16 +119,40 @@ if ($pub_id === null) {
             border-radius: 3px;
             font-size: 14px;
         }
+        .info-box {
+        background-color: #f5f5f5;   
+        padding: 20px;
+        margin-bottom: 30px;
+        }
+        .info-title {
+            border-left: 5px solid #4a90e2;   
+            padding-left: 10px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .info-list {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 18px;
+        }
     </style>
 </head>
 
 <body>
+
+<a href="home_page.php">← Return to Home</a>
+<?php if ($pub_id): ?>
+<a href="view_pub_page.php?pub_id=<?php echo $pub_id; ?>">Back to Publication</a>
+<?php endif; ?>
+
 <h1>Make a Donation</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?></p>
 
 <div class="info-box">
-    <h3>Benefits of Donating</h3>
-    <ul>
+    <h3 class="info-title">Benefits of Donating</h3>
+    <ul class="info-list">
         <li><strong>Daily Downloads:</strong> Contributors can download <strong>1 publication per day</strong> (instead of 1 per week)</li>
         <li><strong>Support Authors:</strong> Help authors continue creating great content</li>
         <li><strong>Help Children:</strong> At least 60% goes to children's charities</li>
@@ -124,13 +166,13 @@ if ($pub_id === null) {
     <?php endif; ?>
 </div>
 
-<hr>
+<br>
 
 <?php if ($publication): ?>
 <h2>Donating to: <?php echo htmlspecialchars($publication['title']); ?></h2>
 <p><strong>Author:</strong> <?php echo htmlspecialchars($author['pseudonym'] ?? 'Unknown'); ?></p>
 <p><strong>Topic:</strong> <?php echo htmlspecialchars($publication['topic'] ?? 'N/A'); ?></p>
-<hr>
+<br>
 <?php endif; ?>
 
 <h2>Donation Form</h2>
@@ -247,10 +289,10 @@ if ($pub_id === null) {
     <?php endif; ?>
 </form>
 
-<hr>
+<br>
 
 <div class="suggest-section">
-    <h3>Suggest a New Children's Charity</h3>
+    <h2>Suggest a New Children's Charity</h2>
     <p>Don't see your preferred charity? Suggest one for CFP to add to the list!</p>
     
     <form method="POST" action="../../backend/handlers/handle_donation.php">
@@ -270,12 +312,7 @@ if ($pub_id === null) {
     </form>
 </div>
 
-<hr>
-
-<?php if ($pub_id): ?>
-<a href="view_pub_page.php?pub_id=<?php echo $pub_id; ?>">Back to Publication</a><br><br>
-<?php endif; ?>
-<a href="home_page.php">Return to Home</a>
+<br>
 
 <script>
 function adjustPercentages(changed) {

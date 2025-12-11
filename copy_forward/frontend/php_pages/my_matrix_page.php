@@ -176,10 +176,24 @@ if ($show_new_matrix && $new_matrix_code) {
             margin: 10px 0;
             max-width: 500px;
         }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
     </style>
 </head>
 
 <body>
+<a href="home_page.php">← Back to Home</a>
 <h1>My Verification Matrix</h1>
 
 <?php if ($success_message): ?>
@@ -189,8 +203,6 @@ if ($show_new_matrix && $new_matrix_code) {
 <?php if ($error_message): ?>
 <div class="error-message"><?php echo htmlspecialchars($error_message); ?></div>
 <?php endif; ?>
-
-<hr>
 
 <?php if ($show_new_matrix && $new_matrix_code): ?>
 <!-- Show the newly generated matrix -->
@@ -231,7 +243,7 @@ if ($show_new_matrix && $new_matrix_code) {
 <p>When logging in, you will be asked to provide characters at specific positions.</p>
 <p><strong>Example:</strong> If asked for position <strong>A3</strong>, provide the character at row A, column 3.</p>
 
-<hr>
+<br>
 
 <?php else: ?>
 <!-- Show current matrix status -->
@@ -273,8 +285,6 @@ if ($show_new_matrix && $new_matrix_code) {
 </form>
 
 <?php endif; ?>
-
-<p><a href="home_page.php">Back to Home</a></p>
 
 </body>
 </html>

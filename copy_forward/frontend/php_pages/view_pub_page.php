@@ -182,24 +182,16 @@ if ($is_author && $active_discussion && $active_discussion['status'] === 'blackl
         table td:first-child {
             text-align: left;
         }
-        table a {
+        a {
             color: #007bff;           
             text-decoration: none;    
             font-weight: 500;       
         }
-        table a:hover {
+        a:hover {
             text-decoration: underline;
         }
         .nav-links {
             margin-bottom: 20px;
-        }
-        .nav-links a {
-            color: #007bff;
-            text-decoration: none;
-            margin-right: 20px;
-        }
-        .nav-links a:hover {
-            text-decoration: underline;
         }
         .actions a {
             display: inline-block;

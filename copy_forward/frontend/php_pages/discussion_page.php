@@ -108,10 +108,47 @@ if ($voting_active) {
 <head>
     <title>Discussion: <?php echo htmlspecialchars($discussion['title']); ?> - CopyForward</title>
     <meta charset="UTF-8">
+    <style> 
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        table {
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        table th {
+            background-color: #f5f5f5;
+        }
+    </style>
 </head>
 
 <body>
-<h1>Plagiarism Discussion</h1>
+
+<a href="home_page.php">← Return to Home</a>
+<a href="view_pub_page.php?pub_id=<?php echo $discussion['pub_id']; ?>">Back to Publication</a>
+<a href="committees_page.php">Back to Committees</a>
+
+<h1>Plagiarism Discussion</h1><br>
 <h2><?php echo htmlspecialchars($discussion['title']); ?></h2>
 
 <table border="1" cellpadding="5">
@@ -166,7 +203,7 @@ if ($voting_active) {
     <?php echo nl2br(htmlspecialchars($discussion['description'])); ?>
 </div>
 
-<hr>
+<br>
 
 <?php if ($discussion['status'] === 'blacklisted' && $is_author && !$has_appeal): ?>
 <h2>Appeal Blacklist Decision</h2>
@@ -180,7 +217,7 @@ if ($voting_active) {
     
     <button type="submit">Submit Appeal</button>
 </form>
-<hr>
+<br>
 <?php endif; ?>
 
 <?php if ($has_appeal): ?>
@@ -261,7 +298,7 @@ if ($total > 0) {
 </form>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <h2>Committee Discussion</h2>
 <p><em>Discussion posts are recorded by CFP and visible to committee members and eligible voters.</em></p>
@@ -276,10 +313,10 @@ if ($total > 0) {
     
     <button type="submit">Post</button>
 </form>
-<hr>
+<br>
 <?php endif; ?>
 
-<h3>Discussion Posts</h3>
+<h2>Discussion Posts</h2>
 <?php if (empty($posts)): ?>
 <p>No discussion posts yet.</p>
 <?php else: ?>
@@ -292,7 +329,7 @@ if ($total > 0) {
 <?php endforeach; ?>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <?php
 if ($success_message !== null)
@@ -301,8 +338,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="view_pub_page.php?pub_id=<?php echo $discussion['pub_id']; ?>">Back to Publication</a><br><br>
-<a href="committees_page.php">Back to Committees</a><br><br>
-<a href="home_page.php">Return to Home</a>
 </body>
 </html>

@@ -102,6 +102,19 @@ if ($is_member && !$is_appeals_committee) {
         a:hover {
             text-decoration: underline;
         }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        table th {
+            background-color: #f5f5f5;
+        }
     </style>
 </head>
 
@@ -110,7 +123,7 @@ if ($is_member && !$is_appeals_committee) {
 <h1><?php echo htmlspecialchars($committee['committee_name']); ?></h1>
 <p><?php echo htmlspecialchars($committee['description']); ?></p>
 
-<hr>
+<br>
 
 <h2>Committee Members (<?php echo count($members); ?>)</h2>
 <table border="1" cellpadding="5">
@@ -136,7 +149,7 @@ if ($is_member && !$is_appeals_committee) {
 </p>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <?php if ($is_appeals_committee && $is_member && !empty($pending_appeals)): ?>
 <h2>Pending Appeals (<?php echo count($pending_appeals); ?>)</h2>
@@ -158,7 +171,7 @@ if ($is_member && !$is_appeals_committee) {
     </tr>
     <?php endforeach; ?>
 </table>
-<hr>
+<br>
 <?php endif; ?>
 
 <?php if ($is_member && !$is_appeals_committee): ?>
@@ -189,7 +202,7 @@ if ($is_member && !$is_appeals_committee) {
     <button type="submit">Start Discussion</button>
 </form>
 <?php endif; ?>
-<hr>
+<br>
 <?php endif; ?>
 
 <h2>All Discussions</h2>
@@ -218,7 +231,7 @@ if ($is_member && !$is_appeals_committee) {
 </table>
 <?php endif; ?>
 
-<hr>
+<br>
 
 <?php
 if ($success_message !== null)
