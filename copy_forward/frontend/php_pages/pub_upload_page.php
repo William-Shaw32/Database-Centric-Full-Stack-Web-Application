@@ -102,7 +102,7 @@ $pending_pubs = get_author_pending_publications($pdo, $_SESSION['member_id']);
 <div class="container">
     
     <div class="nav-links">
-        <a href="home_page.php">â† Return to Home</a>
+        <a href="home_page.php">← Return to Home</a>
         <a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">View My Author Page</a>
     </div>
     <h1>Upload Publication</h1>
