@@ -48,11 +48,21 @@ $is_owner = isset($_SESSION['member_id']) && $_SESSION['member_id'] == $member_i
 # Check if author is blacklisted for plagiarism
 $is_blacklisted = false;
 $blacklist_count = 0;
+$plagiarism_strike_count = 0;
+
 if (function_exists('is_author_blacklisted')) {
     $is_blacklisted = is_author_blacklisted($pdo, $member_id);
     if (function_exists('count_author_plagiarism_blacklists')) {
         $blacklist_count = count_author_plagiarism_blacklists($pdo, $member_id);
     }
+}
+
+// Get actual plagiarism strike count from members table (authoritative source)
+if (function_exists('get_plagiarism_strike_count')) {
+    $plagiarism_strike_count = get_plagiarism_strike_count($pdo, $member_id);
+} else {
+    // Fallback to counting discussions
+    $plagiarism_strike_count = $blacklist_count;
 }
 
 # Get author's APPROVED publications with download counts and donations
@@ -191,7 +201,7 @@ try {
 <body>
 
 <div class="nav-links">
-    <a href="home_page.php">← Return to Home</a>
+    <a href="home_page.php">â† Return to Home</a>
     <?php if ($is_owner && !$is_blacklisted): ?>
     <a href="pub_upload_page.php">Upload New Publication</a>
     <?php endif; ?>
@@ -202,7 +212,7 @@ try {
 <?php if ($is_blacklisted): ?>
 <div style="border: 2px solid red; padding: 15px; margin-bottom: 20px;">
     <h2>BLACKLISTED AUTHOR</h2>
-    <p>This author has been blacklisted for repeated plagiarism (<?php echo $blacklist_count; ?> offenses).</p>
+    <p>This author has been blacklisted for repeated plagiarism (<?php echo $plagiarism_strike_count; ?> offenses).</p>
     <p>All their work has been suspended and they are not allowed to post new material.</p>
 </div>
 <?php endif; ?>
@@ -219,7 +229,7 @@ try {
     </tr>
     <tr>
         <td><strong>Plagiarism Strikes:</strong></td>
-        <td><?php echo $blacklist_count; ?> / 3</td>
+        <td><?php echo $plagiarism_strike_count; ?> / 3</td>
     </tr>
     <tr>
         <td><strong>Total Published Works:</strong></td>

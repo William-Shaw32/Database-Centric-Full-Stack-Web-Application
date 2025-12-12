@@ -144,7 +144,7 @@ if ($voting_active) {
 
 <body>
 
-<a href="home_page.php">← Return to Home</a>
+<a href="home_page.php">Return to Home</a>
 <a href="view_pub_page.php?pub_id=<?php echo $discussion['pub_id']; ?>">Back to Publication</a>
 <a href="committees_page.php">Back to Committees</a>
 
@@ -206,17 +206,59 @@ if ($voting_active) {
 <br>
 
 <?php if ($discussion['status'] === 'blacklisted' && $is_author && !$has_appeal): ?>
-<h2>Appeal Blacklist Decision</h2>
-<p>Your content has been blacklisted. You may appeal this decision to an independent committee.</p>
-<form method="POST" action="../../backend/handlers/handle_committee.php">
-    <input type="hidden" name="action" value="create_appeal">
-    <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+<h2>Blacklist Decision - Your Options</h2>
+<p><strong>Your content has been blacklisted for plagiarism.</strong> You have received a plagiarism strike. You have two options:</p>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
+    <!-- Option 1: File Appeal -->
+    <div style="border: 2px solid #007bff; padding: 20px; border-radius: 5px; background-color: #f8f9fa;">
+        <h3 style="margin-top: 0; color: #007bff;">📝 Option 1: File an Appeal</h3>
+        <p><strong>Appeal to an independent committee to review this decision.</strong></p>
+        <ul style="text-align: left;">
+            <li>Provide evidence this is not plagiarism</li>
+            <li>Appeals Committee will review and vote</li>
+            <li>If granted: Publication restored, strike removed</li>
+            <li>If denied: Blacklist remains</li>
+        </ul>
+        <form method="POST" action="../../backend/handlers/handle_committee.php">
+            <input type="hidden" name="action" value="create_appeal">
+            <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+            
+            <label><strong>Reason for Appeal:</strong></label><br>
+            <textarea name="appeal_reason" required rows="5" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" placeholder="Explain why you believe this decision should be reversed..."></textarea><br><br>
+            
+            <button type="submit" style="background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold;">Submit Appeal</button>
+        </form>
+    </div>
     
-    <label>Reason for Appeal:</label><br>
-    <textarea name="appeal_reason" required rows="5" cols="60" placeholder="Explain why you believe this decision should be reversed..."></textarea><br><br>
-    
-    <button type="submit">Submit Appeal</button>
-</form>
+    <!-- Option 2: Accept Blacklist -->
+    <div style="border: 2px solid #dc3545; padding: 20px; border-radius: 5px; background-color: #fff5f5;">
+        <h3 style="margin-top: 0; color: #dc3545;">✓ Option 2: Accept the Decision</h3>
+        <p><strong>Acknowledge the blacklist and move forward.</strong></p>
+        <ul style="text-align: left;">
+            <li>Publication remains rejected</li>
+            <li>Plagiarism strike remains on your record</li>
+            <li>No further action needed</li>
+            <li>Shows you accept the committee's judgment</li>
+        </ul>
+        <p style="margin-top: 40px;"><em>By accepting, you acknowledge this decision is final and will not file an appeal.</em></p>
+        <form method="POST" action="../../backend/handlers/handle_committee.php" onsubmit="return confirm('Are you sure you want to accept this blacklist decision? This cannot be undone and the plagiarism strike will remain on your record.');">
+            <input type="hidden" name="action" value="accept_blacklist">
+            <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+            
+            <button type="submit" style="background-color: #dc3545; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold;">Accept Blacklist Decision</button>
+        </form>
+    </div>
+</div>
+<br>
+<?php endif; ?>
+
+<?php if ($discussion['status'] === 'accepted' && $is_author): ?>
+<div style="background-color: #f8d7da; border: 2px solid #dc3545; padding: 15px; border-radius: 5px; margin: 15px 0;">
+    <h3 style="color: #dc3545; margin-top: 0;">✓ Blacklist Decision Accepted</h3>
+    <p>You have accepted the blacklist decision. The plagiarism strike remains on your record.</p>
+    <p>This decision is final and no appeal can be filed.</p>
+</div>
 <br>
 <?php endif; ?>
 
@@ -281,6 +323,19 @@ if ($total > 0) {
     <?php elseif (!$has_downloaded): ?>
     <p><strong>You must download this publication to be eligible to vote.</strong></p>
     <?php endif; ?>
+    
+    <?php if (is_administrator($pdo, $member_id)): ?>
+    <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 10px; margin: 10px 0;">
+        <h3 style="margin-top: 0;">⚡ Admin: Finalize Vote Now</h3>
+        <p><strong>WARNING:</strong> This will immediately finalize the vote, bypassing the timer.</p>
+        <p>Current votes: <?php echo $votes['blacklist_votes']; ?> blacklist, <?php echo $votes['clear_votes']; ?> clear</p>
+        <form method="POST" action="../../backend/handlers/handle_committee.php" style="display: inline;" onsubmit="return confirm('Are you sure you want to finalize this vote now? This will immediately process the results.');">
+            <input type="hidden" name="action" value="finalize_vote">
+            <input type="hidden" name="discussion_id" value="<?php echo $discussion_id; ?>">
+            <button type="submit" style="background: #ffc107; color: black; font-weight: bold;">Finalize Vote Now (Skip Timer)</button>
+        </form>
+    </div>
+    <?php endif; ?>
 <?php elseif ($discussion['status'] === 'discussion' && $is_committee_member): ?>
 <h3>Call for Vote</h3>
 <p>As a committee member, you can initiate voting on this discussion. Once voting starts, all members who have downloaded this publication will be able to view this discussion and cast their vote.</p>
@@ -290,6 +345,7 @@ if ($total > 0) {
     
     <label>Voting Period (days):</label>
     <select name="voting_days">
+        <option value="1">1 day</option>
         <option value="3">3 days</option>
         <option value="7" selected>7 days</option>
         <option value="14">14 days</option>

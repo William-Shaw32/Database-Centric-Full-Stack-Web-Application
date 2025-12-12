@@ -33,11 +33,18 @@ if(!isset($_SESSION["orcid_id"]) || empty($_SESSION["orcid_id"])) {
 
 # Check if author is blacklisted for plagiarism (3+ offenses)
 $is_blacklisted = false;
-$blacklist_count = 0;
+$plagiarism_strike_count = 0;
+
 if (function_exists('is_author_blacklisted')) {
     $is_blacklisted = is_author_blacklisted($pdo, $_SESSION['member_id']);
     if ($is_blacklisted) {
-        $blacklist_count = count_author_plagiarism_blacklists($pdo, $_SESSION['member_id']);
+        // Get actual strike count from members table (authoritative source)
+        if (function_exists('get_plagiarism_strike_count')) {
+            $plagiarism_strike_count = get_plagiarism_strike_count($pdo, $_SESSION['member_id']);
+        } else {
+            // Fallback to counting discussions
+            $plagiarism_strike_count = count_author_plagiarism_blacklists($pdo, $_SESSION['member_id']);
+        }
     }
 }
 
@@ -95,7 +102,7 @@ $pending_pubs = get_author_pending_publications($pdo, $_SESSION['member_id']);
 <div class="container">
     
     <div class="nav-links">
-        <a href="home_page.php">← Return to Home</a>
+        <a href="home_page.php">â† Return to Home</a>
         <a href="author_page.php?member_id=<?php echo $_SESSION['member_id']; ?>">View My Author Page</a>
     </div>
     <h1>Upload Publication</h1>
@@ -105,7 +112,7 @@ $pending_pubs = get_author_pending_publications($pdo, $_SESSION['member_id']);
     <?php if ($is_blacklisted): ?>
     <div style="border: 2px solid red; padding: 15px; margin-bottom: 20px;">
         <h2>YOU ARE BLACKLISTED</h2>
-        <p>You have been found to plagiarize <strong><?php echo $blacklist_count; ?></strong> items.</p>
+        <p>You have been found to plagiarize <strong><?php echo $plagiarism_strike_count; ?></strong> items.</p>
         <p>As a result, you are <strong>blacklisted</strong> and <strong>not allowed to post any more material</strong>.</p>
         <p>All your existing work has been suspended.</p>
     </div>

@@ -425,6 +425,91 @@ switch ($action) {
         
         header("Location: ../../frontend/php_pages/appeal_page.php?appeal_id=" . $appeal_id);
         exit;
+    
+    case 'accept_blacklist':
+        $discussion_id = $_POST['discussion_id'] ?? null;
+        
+        if ($discussion_id === null) {
+            $_SESSION['error_message'] = "Invalid discussion.";
+            header("Location: ../../frontend/php_pages/committees_page.php");
+            exit;
+        }
+        
+        $discussion = get_discussion_by_id($pdo, $discussion_id);
+        if (!$discussion) {
+            $_SESSION['error_message'] = "Discussion not found.";
+            header("Location: ../../frontend/php_pages/committees_page.php");
+            exit;
+        }
+        
+        # Check if user is the author
+        if ($discussion['author_id'] != $member_id) {
+            $_SESSION['error_message'] = "Only the author can accept the blacklist decision.";
+            header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+            exit;
+        }
+        
+        # Check if discussion is blacklisted
+        if ($discussion['status'] !== 'blacklisted') {
+            $_SESSION['error_message'] = "This discussion is not in blacklisted status.";
+            header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+            exit;
+        }
+        
+        # Update status to accepted
+        $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = 'accepted' WHERE discussion_id = ?");
+        $result = $stmt->execute([$discussion_id]);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "You have accepted the blacklist decision. The plagiarism strike remains on your record.";
+        } else {
+            $_SESSION['error_message'] = "Error accepting blacklist decision.";
+        }
+        
+        header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+        exit;
+    
+    case 'finalize_vote':
+        $discussion_id = $_POST['discussion_id'] ?? null;
+        
+        if ($discussion_id === null) {
+            $_SESSION['error_message'] = "Invalid discussion.";
+            header("Location: ../../frontend/php_pages/committees_page.php");
+            exit;
+        }
+        
+        $discussion = get_discussion_by_id($pdo, $discussion_id);
+        if (!$discussion) {
+            $_SESSION['error_message'] = "Discussion not found.";
+            header("Location: ../../frontend/php_pages/committees_page.php");
+            exit;
+        }
+        
+        # Check if user is administrator (only admins can manually finalize)
+        if (!is_administrator($pdo, $member_id)) {
+            $_SESSION['error_message'] = "Only administrators can manually finalize votes.";
+            header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+            exit;
+        }
+        
+        # Check if discussion is in voting status
+        if ($discussion['status'] !== 'voting') {
+            $_SESSION['error_message'] = "Discussion is not in voting status.";
+            header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+            exit;
+        }
+        
+        # Finalize the vote
+        $result = finalize_voting($pdo, $discussion_id);
+        
+        if ($result) {
+            $_SESSION['success_message'] = "Vote finalized. Result: " . ucfirst($result);
+        } else {
+            $_SESSION['error_message'] = "Error finalizing vote.";
+        }
+        
+        header("Location: ../../frontend/php_pages/discussion_page.php?discussion_id=" . $discussion_id);
+        exit;
         
     default:
         $_SESSION['error_message'] = "Invalid action.";

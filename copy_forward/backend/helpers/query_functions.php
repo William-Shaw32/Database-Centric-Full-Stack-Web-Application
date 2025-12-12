@@ -194,7 +194,7 @@ function get_password_requirements_text() {
 
 // Flag to enable/disable 2FA for testing
 // Set to false to bypass matrix verification during login
-define('MATRIX_2FA_ENABLED', false);
+define('MATRIX_2FA_ENABLED', true);
 
 // ============================================
 // MATRIX 2FA VERIFICATION FUNCTIONS
@@ -1265,8 +1265,15 @@ function get_discussion_posts($pdo, $discussion_id) {
 }
 
 // Start voting on a discussion (committee members can call for vote)
-function start_discussion_voting($pdo, $discussion_id, $voting_days = 7) {
-    $voting_ends = date('Y-m-d H:i:s', strtotime("+{$voting_days} days"));
+// $voting_duration can be specified in days (default 7) or with units like "10 minutes", "1 hour", "7 days"
+function start_discussion_voting($pdo, $discussion_id, $voting_duration = 7) {
+    // Check if duration has units specified (e.g., "10 minutes", "1 hour")
+    if (is_string($voting_duration) && !is_numeric($voting_duration)) {
+        $voting_ends = date('Y-m-d H:i:s', strtotime("+{$voting_duration}"));
+    } else {
+        // Default: treat as number of days
+        $voting_ends = date('Y-m-d H:i:s', strtotime("+{$voting_duration} days"));
+    }
     $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = 'voting', voting_started_at = NOW(), voting_ends_at = ? WHERE discussion_id = ?");
     return $stmt->execute([$voting_ends, $discussion_id]);
 }
@@ -1362,8 +1369,12 @@ function finalize_voting($pdo, $discussion_id) {
         $stmt = $pdo->prepare("UPDATE publications SET moderation_status = 'rejected', rejection_reason = 'Blacklisted for plagiarism by community vote' WHERE pub_id = ?");
         $stmt->execute([$discussion['pub_id']]);
         
+        // Increment plagiarism strike count for this offense
+        $stmt = $pdo->prepare("UPDATE members SET plagiarism_strike_count = plagiarism_strike_count + 1 WHERE member_id = ?");
+        $stmt->execute([$discussion['author_id']]);
+        
         // Issue warning to author
-        issue_warning($pdo, $discussion['author_id'], 'publication', $discussion['pub_id'], 'Content blacklisted for plagiarism by community vote', $discussion['initiated_by']);
+        issue_warning($pdo, $discussion['author_id'], 'plagiarism', $discussion['pub_id'], 'Content blacklisted for plagiarism by community vote', $discussion['initiated_by']);
         
         // Check if author has 3 or more plagiarism blacklists - if so, blacklist the author
         check_and_blacklist_author($pdo, $discussion['author_id']);
@@ -1386,11 +1397,19 @@ function count_author_plagiarism_blacklists($pdo, $author_id) {
         FROM plagiarism_discussions pd
         JOIN publications p ON pd.pub_id = p.pub_id
         WHERE p.author_id = ? 
-        AND pd.status IN ('blacklisted', 'appeal_denied')
+        AND pd.status IN ('blacklisted', 'accepted', 'appeal_denied')
     ");
     $stmt->execute([$author_id]);
     $result = $stmt->fetch(PDO::FETCH_ASSOC);
     return $result['count'] ?? 0;
+}
+
+// Get plagiarism strike count directly from members table (authoritative source)
+function get_plagiarism_strike_count($pdo, $member_id) {
+    $stmt = $pdo->prepare("SELECT plagiarism_strike_count FROM members WHERE member_id = ?");
+    $stmt->execute([$member_id]);
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $result['plagiarism_strike_count'] ?? 0;
 }
 
 // Check if author should be blacklisted (3+ plagiarism strikes) and take action
@@ -1416,11 +1435,11 @@ function check_and_blacklist_author($pdo, $author_id) {
         // Issue a final warning
         $stmt = $pdo->prepare("
             INSERT INTO content_warnings (member_id, content_type, content_id, reason, issued_by)
-            VALUES (?, 'publication', 0, 'You have been blacklisted for repeated plagiarism (3 offenses). All your work has been suspended and you are no longer allowed to post material.', ?)
+            VALUES (?, 'plagiarism', 0, 'You have been blacklisted for repeated plagiarism (3 offenses). All your work has been suspended and you are no longer allowed to post material.', ?)
         ");
         $stmt->execute([$author_id, $author_id]); // Self-issued system warning
         
-        // Update warning count
+        // Update warning count for the final warning (plagiarism_strike_count already incremented by finalize_voting)
         $stmt = $pdo->prepare("UPDATE members SET warning_count = warning_count + 1, last_warning_at = NOW() WHERE member_id = ?");
         $stmt->execute([$author_id]);
         
@@ -1432,6 +1451,11 @@ function check_and_blacklist_author($pdo, $author_id) {
 
 // Check if an author is blacklisted (has 3+ plagiarism strikes)
 function is_author_blacklisted($pdo, $author_id) {
+    // Use plagiarism_strike_count from members table (authoritative source)
+    if (function_exists('get_plagiarism_strike_count')) {
+        return get_plagiarism_strike_count($pdo, $author_id) >= 3;
+    }
+    // Fallback to counting discussions
     return count_author_plagiarism_blacklists($pdo, $author_id) >= 3;
 }
 
@@ -1541,10 +1565,14 @@ function decide_appeal($pdo, $appeal_id, $decision, $decided_by, $decision_reaso
         $stmt = $pdo->prepare("UPDATE plagiarism_discussions SET status = ? WHERE discussion_id = ?");
         $stmt->execute([$new_status, $appeal['discussion_id']]);
         
-        // If appeal granted, restore publication
+        // If appeal granted, restore publication and reduce plagiarism strike count
         if ($decision === 'granted') {
             $stmt = $pdo->prepare("UPDATE publications SET moderation_status = 'approved', rejection_reason = NULL WHERE pub_id = ?");
             $stmt->execute([$appeal['pub_id']]);
+            
+            // Reduce plagiarism strike count (but not below 0)
+            $stmt = $pdo->prepare("UPDATE members SET plagiarism_strike_count = GREATEST(0, plagiarism_strike_count - 1) WHERE member_id = ?");
+            $stmt->execute([$appeal['author_id']]);
         }
     }
     

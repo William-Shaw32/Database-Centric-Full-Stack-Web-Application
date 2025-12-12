@@ -45,6 +45,22 @@ if (isset($_SESSION['member_id']) && function_exists('get_voteable_discussions_f
     }
 }
 
+# Check for blacklisted publications without appeals or acceptance
+$blacklisted_no_appeal = [];
+if (isset($_SESSION['member_id']) && function_exists('get_author_blacklisted_discussions')) {
+    try {
+        $all_blacklisted = get_author_blacklisted_discussions($pdo, $_SESSION['member_id']);
+        foreach ($all_blacklisted as $item) {
+            // Only show if not appealed AND not accepted
+            if (!discussion_has_appeal($pdo, $item['discussion_id']) && $item['status'] !== 'accepted') {
+                $blacklisted_no_appeal[] = $item;
+            }
+        }
+    } catch (Exception $e) {
+        $blacklisted_no_appeal = [];
+    }
+}
+
 # Initialize arrays with empty defaults
 $popular_items = [];
 $new_items = [];
@@ -210,6 +226,7 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
         <li><a href="invite_page.php">Invite New Members</a></li>
         <li><a href="messages_page.php">Messages</a></li>
         <li><a href="committees_page.php">Committees <?php if ($voteable_count > 0): ?>(<?php echo $voteable_count; ?> votes pending)<?php endif; ?></a></li>
+        <li><a href="my_appeals_page.php">My Appeals <?php if (!empty($blacklisted_no_appeal)): ?><span style="color: #d32f2f; font-weight: bold;">(<?php echo count($blacklisted_no_appeal); ?> need attention)</span><?php endif; ?></a></li>
         <li><a href="warnings_page.php">My Warnings</a></li>
         <?php if ($role === 'moderator' || $role === 'administrator'): ?>
             <li><a href="moderation_page.php">Content Moderation <?php if ($pending_count > 0): ?>(<?php echo $pending_count; ?> pending)<?php endif; ?></a></li>
@@ -248,6 +265,23 @@ if (isset($_SESSION['pseudonym'])) {
 <?php if ($voteable_count > 0): ?>
 <p><strong>Notice: You have <?php echo $voteable_count; ?> active plagiarism vote(s) requiring your attention.</strong>
 <a href="committees_page.php">View and Vote</a></p>
+<?php endif; ?>
+
+<?php if (!empty($blacklisted_no_appeal)): ?>
+<div style="background: #ffebee; border: 2px solid #d32f2f; padding: 15px; margin: 15px 0; border-radius: 5px;">
+    <h3 style="color: #d32f2f; margin-top: 0;">⚠️ URGENT: Blacklisted Publication<?php echo count($blacklisted_no_appeal) > 1 ? 's' : ''; ?> Require<?php echo count($blacklisted_no_appeal) > 1 ? '' : 's'; ?> Your Attention!</h3>
+    <p><strong><?php echo count($blacklisted_no_appeal); ?> of your publication<?php echo count($blacklisted_no_appeal) > 1 ? 's have' : ' has'; ?> been blacklisted for plagiarism.</strong></p>
+    <p>You have received a plagiarism strike. You may appeal this decision to an independent committee.</p>
+    <ul style="margin: 10px 0;">
+        <?php foreach ($blacklisted_no_appeal as $item): ?>
+        <li>
+            <strong><?php echo htmlspecialchars($item['pub_title']); ?></strong>
+            - <a href="discussion_page.php?discussion_id=<?php echo $item['discussion_id']; ?>" style="color: #d32f2f; font-weight: bold;">File Appeal Now</a>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+    <p><a href="my_appeals_page.php" style="color: #d32f2f; font-weight: bold;">View All Blacklisted Publications & Appeals →</a></p>
+</div>
 <?php endif; ?>
 
 <!-- Popular Items Section -->

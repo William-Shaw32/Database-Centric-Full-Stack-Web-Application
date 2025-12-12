@@ -133,7 +133,7 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
 
 <?php if (!empty($my_pending_requests)): ?>
 <div class="pending-section">
-    <h2>⏳ Pending Join Requests (<?php echo count($my_pending_requests); ?>)</h2>
+    <h2>Pending Join Requests (<?php echo count($my_pending_requests); ?>)</h2>
     <p>Your requests are awaiting approval from a moderator or administrator.</p>
     <table border="1" cellpadding="5">
         <tr>

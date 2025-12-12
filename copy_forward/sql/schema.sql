@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS members
     matrix_expires_at DATETIME,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     warning_count INT NOT NULL DEFAULT 0,
+    plagiarism_strike_count INT NOT NULL DEFAULT 0,
     last_warning_at DATETIME NULL,
     FOREIGN KEY (inviter_member_id) REFERENCES members(member_id)
 );
@@ -201,7 +202,7 @@ CREATE TABLE IF NOT EXISTS plagiarism_discussions
     initiated_by INT NOT NULL,
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
-    status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
+    status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'accepted', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     voting_started_at DATETIME NULL,
     voting_ends_at DATETIME NULL,
@@ -294,6 +295,22 @@ CREATE TABLE IF NOT EXISTS invitation_codes
     FOREIGN KEY (created_by) REFERENCES members(member_id),
     FOREIGN KEY (used_by) REFERENCES members(member_id)
  );
+
+ CREATE TABLE IF NOT EXISTS content_warnings
+(
+    warning_id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    issued_by INT NOT NULL,
+    reason TEXT NOT NULL,
+    content_type VARCHAR(50) NULL,  -- Type of content: 'publication', 'comment', etc.
+    content_id INT NULL,             -- ID of the content that triggered the warning
+    pub_id INT NULL,                 -- Legacy column for backward compatibility
+    acknowledged TINYINT(1) DEFAULT 0,
+    issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    FOREIGN KEY (issued_by) REFERENCES members(member_id),
+    FOREIGN KEY (pub_id) REFERENCES publications(pub_id)
+);
 
 -- Insert default committees
 INSERT IGNORE INTO committees (committee_name, description) VALUES 

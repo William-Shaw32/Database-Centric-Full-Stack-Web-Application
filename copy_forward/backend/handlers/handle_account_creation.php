@@ -42,6 +42,7 @@ function ensure_tables_exist($pdo) {
             matrix_expires_at DATETIME,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             warning_count INT NOT NULL DEFAULT 0,
+            plagiarism_strike_count INT NOT NULL DEFAULT 0,
             last_warning_at DATETIME NULL,
             FOREIGN KEY (inviter_member_id) REFERENCES members(member_id)
         );
@@ -194,7 +195,7 @@ function ensure_tables_exist($pdo) {
             initiated_by INT NOT NULL,
             title VARCHAR(255) NOT NULL,
             description TEXT NOT NULL,
-            status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
+            status ENUM('discussion', 'voting', 'blacklisted', 'cleared', 'accepted', 'appealing', 'appeal_granted', 'appeal_denied') NOT NULL DEFAULT 'discussion',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             voting_started_at DATETIME NULL,
             voting_ends_at DATETIME NULL,
@@ -268,12 +269,39 @@ function ensure_tables_exist($pdo) {
             member_id INT NOT NULL,
             issued_by INT NOT NULL,
             reason TEXT NOT NULL,
+            content_type VARCHAR(50) NULL,
+            content_id INT NULL,
             pub_id INT NULL,
             acknowledged TINYINT(1) DEFAULT 0,
             issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (member_id) REFERENCES members(member_id),
             FOREIGN KEY (issued_by) REFERENCES members(member_id),
             FOREIGN KEY (pub_id) REFERENCES publications(pub_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS invitation_codes (
+            code_id INT AUTO_INCREMENT PRIMARY KEY,
+            code VARCHAR(8) UNIQUE NOT NULL,
+            created_by INT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            expires_at DATETIME NOT NULL,
+            used_by INT NULL,
+            used_at DATETIME NULL,
+            is_used BOOLEAN NOT NULL DEFAULT 0,
+            FOREIGN KEY (created_by) REFERENCES members(member_id),
+            FOREIGN KEY (used_by) REFERENCES members(member_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS messages (
+            message_id INT AUTO_INCREMENT PRIMARY KEY,
+            sender_id INT NOT NULL,
+            receiver_id INT NOT NULL,
+            subject VARCHAR(255) NOT NULL,
+            message_text TEXT NOT NULL,
+            is_read TINYINT(1) DEFAULT 0,
+            sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (sender_id) REFERENCES members(member_id),
+            FOREIGN KEY (receiver_id) REFERENCES members(member_id)
         );
         ";
 
