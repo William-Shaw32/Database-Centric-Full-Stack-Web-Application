@@ -201,7 +201,7 @@ try {
 <body>
 
 <div class="nav-links">
-    <a href="home_page.php">â† Return to Home</a>
+    <a href="home_page.php">← Return to Home</a>
     <?php if ($is_owner && !$is_blacklisted): ?>
     <a href="pub_upload_page.php">Upload New Publication</a>
     <?php endif; ?>
