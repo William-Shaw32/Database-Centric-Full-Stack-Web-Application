@@ -14,6 +14,8 @@
     E     D   C   F   X   R
     */
 
+    -- PASSWORD FOR ALL STARTING MEMBERS: Password123!@#
+
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
