@@ -115,29 +115,16 @@ $twofa_enabled = is_matrix_2fa_enabled();
 <div class="container">
 <h1>Login</h1>
 
-<?php if ($twofa_enabled): ?>
-<div class="twofa-status twofa-enabled">
-    <strong>Two-Factor Authentication is enabled.</strong><br>
-    <small>You will need your verification matrix card to complete login.</small>
-</div>
-<?php else: ?>
-<div class="twofa-status twofa-disabled">
-    <strong>Two-Factor Authentication is disabled.</strong><br>
-    <small>Matrix verification is bypassed (testing mode).</small>
-</div>
-<?php endif; ?>
-
-<br>
 
 <!-- Form to login to account -->
 <form method="POST" action="../../backend/handlers/handle_login.php"> 
     <label>Email Address:</label>
     <input type="email" name="email_address" required style="width: 300px; padding: 5px;"><br><br>
     <label>Password:</label>
-    <input type="password" name="password" required style="width: 300px; padding: 5px;"><br><br><br>
+    <input type="password" name="password" required style="width: 300px; padding: 5px;"><br><br>
     <button type="submit">Login</button>
 </form>
-<br><br><br>
+<br>
 
 <div class="nav-links">
     <a href="create_account_page.php">Create new account</a><br><br>

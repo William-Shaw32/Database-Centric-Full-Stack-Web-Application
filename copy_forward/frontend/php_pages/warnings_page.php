@@ -86,7 +86,7 @@ $unacknowledged = get_unacknowledged_warnings($pdo, $member_id);
 <h1>My Content Warnings</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?></p>
 
-<br><br>
+<br>
 
 <h2>Warning Summary</h2>
 <p>Total Warnings: <span class="warning-count"><?php echo $member['warning_count']; ?></span></p>

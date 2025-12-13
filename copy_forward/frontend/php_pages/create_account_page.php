@@ -151,7 +151,7 @@ unset($_SESSION['error_message']);
     <label>Full Name: *</label>
     <input type="text" name="full_name" value="<?php echo htmlspecialchars($saved_full_name); ?>" required><br><br>
     
-    <label>Organization: *</label>
+    <label>Country: *</label>
     <input type="text" name="organization" value="<?php echo htmlspecialchars($saved_organization); ?>" required><br><br>
     
     <label>Address: *</label>

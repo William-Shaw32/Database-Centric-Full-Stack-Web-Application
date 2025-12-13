@@ -418,7 +418,7 @@ if (isset($_GET['view_donations'])) {
                 <input type="text" name="full_name" required>
             </div>
             <div class="form-group">
-                <label>Organization: *</label>
+                <label>Country: *</label>
                 <input type="text" name="organization" required>
             </div>
             <div class="form-group">

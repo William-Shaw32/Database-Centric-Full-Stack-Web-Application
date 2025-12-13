@@ -120,6 +120,7 @@ if ($is_member && !$is_appeals_committee) {
 
 <body>
 <a href="home_page.php">← Return to Home</a>
+<a href="committees_page.php">Back to Committees</a>
 <h1><?php echo htmlspecialchars($committee['committee_name']); ?></h1>
 <p><?php echo htmlspecialchars($committee['description']); ?></p>
 
@@ -240,6 +241,5 @@ if ($error_message !== null)
     echo "<p style='color: red;'>" . htmlspecialchars($error_message) . "</p>";
 ?>
 
-<a href="committees_page.php">Back to Committees</a><br><br>
 </body>
 </html>

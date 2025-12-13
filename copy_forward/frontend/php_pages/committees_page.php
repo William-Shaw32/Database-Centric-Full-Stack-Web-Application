@@ -107,7 +107,7 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?></p>
 <p>Committees discuss and vote on plagiarism cases. Members who download publications can vote on discussions.</p>
 
-<br><br>
+
 
 <?php if (!empty($voteable_discussions)): ?>
 <h2>🗳️ Your Pending Votes (<?php echo count($voteable_discussions); ?>)</h2>
@@ -187,7 +187,7 @@ $voteable_discussions = get_voteable_discussions_for_member($pdo, $member_id);
 </table>
 <?php endif; ?>
 
-<br><br>
+
 
 <h2>All Committees</h2>
 <table border="1" cellpadding="5">

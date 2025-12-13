@@ -74,7 +74,7 @@ unset($_SESSION['error_message']); # Unsets the error message
 <div class="nav-links">
     <a href="home_page.php">← Return to Home</a>
 </div>
-<h1>Search for Publications</h1><br><br>
+<h1>Search for Publications</h1>
 
 <form method="POST" action="../../backend/handlers/handle_search_pub.php">
     
@@ -82,15 +82,15 @@ unset($_SESSION['error_message']); # Unsets the error message
     <select name="sort_dropdown", id="sort_dropdown">
         <option value="new">New</option>
         <option value="most_downloaded">Most downloaded</option>
-    </select><br><br><br>
+    </select><br><br>
 
     <label>Filter by: </label><br>
     <label for="author_pseudonym">Author Pseudonym: </label>
-    <input type="text", name="author_pseudonym", id="author_pseudonym"><br><br>
+    <input type="text", name="author_pseudonym", id="author_pseudonym"><br>
     <label for="topic">Topic: </label>
-    <input type="text", name="topic", id="topic"><br><br>
+    <input type="text", name="topic", id="topic"><br>
     <label for="keyword">Keyword: </label>
-    <input type="text", name="keyword", id="keyword"><br><br><br>
+    <input type="text", name="keyword", id="keyword"><br><br>
 
     <button type="submit">Search</button><br><br><br>
 </form>

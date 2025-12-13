@@ -178,6 +178,8 @@ $appeals = get_author_appeals($pdo, $member_id);
 
 <body>
 <div class="container">
+<a href="home_page.php">← Return to Home</a>
+<a href="committees_page.php">← Back to Committees</a><br><br>
 <h1>My Blacklisted Content & Appeals</h1>
 <p>Welcome, <?php echo htmlspecialchars($_SESSION['pseudonym']); ?></p>
 
@@ -286,7 +288,6 @@ $appeals = get_author_appeals($pdo, $member_id);
     </ul>
 </div>
 
-<hr>
 
 <?php if ($success_message !== null): ?>
 <div class="success-message">
@@ -300,10 +301,6 @@ $appeals = get_author_appeals($pdo, $member_id);
 </div>
 <?php endif; ?>
 
-<div class="nav-links">
-    <a href="committees_page.php">← Back to Committees</a>
-    <a href="home_page.php">← Return to Home</a>
-</div>
 
 </div><!-- end container -->
 </body>
