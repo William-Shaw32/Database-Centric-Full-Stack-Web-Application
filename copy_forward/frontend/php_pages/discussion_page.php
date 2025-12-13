@@ -212,7 +212,7 @@ if ($voting_active) {
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
     <!-- Option 1: File Appeal -->
     <div style="border: 2px solid #007bff; padding: 20px; border-radius: 5px; background-color: #f8f9fa;">
-        <h3 style="margin-top: 0; color: #007bff;">📝 Option 1: File an Appeal</h3>
+        <h3 style="margin-top: 0; color: #007bff;">Option 1: File an Appeal</h3>
         <p><strong>Appeal to an independent committee to review this decision.</strong></p>
         <ul style="text-align: left;">
             <li>Provide evidence this is not plagiarism</li>
@@ -326,7 +326,7 @@ if ($total > 0) {
     
     <?php if (is_administrator($pdo, $member_id)): ?>
     <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 10px; margin: 10px 0;">
-        <h3 style="margin-top: 0;">⚡ Admin: Finalize Vote Now</h3>
+        <h3 style="margin-top: 0;">Admin: Finalize Vote Now</h3>
         <p><strong>WARNING:</strong> This will immediately finalize the vote, bypassing the timer.</p>
         <p>Current votes: <?php echo $votes['blacklist_votes']; ?> blacklist, <?php echo $votes['clear_votes']; ?> clear</p>
         <form method="POST" action="../../backend/handlers/handle_committee.php" style="display: inline;" onsubmit="return confirm('Are you sure you want to finalize this vote now? This will immediately process the results.');">

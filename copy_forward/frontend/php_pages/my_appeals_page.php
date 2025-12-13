@@ -216,13 +216,13 @@ $appeals = get_author_appeals($pdo, $member_id);
             <?php elseif ($has_appeal): ?>
                 <span class="status-pending">Appeal Submitted</span>
             <?php else: ?>
-                <span style="color: #dc3545;">⚠️ Action Required</span>
+                <span style="color: #dc3545;">Action Required</span>
             <?php endif; ?>
         </td>
         <td class="action-links" style="text-align: center;">
             <a href="discussion_page.php?discussion_id=<?php echo $item['discussion_id']; ?>">View Discussion</a>
             <?php if (!$has_appeal && !$is_accepted): ?>
-                <a href="discussion_page.php?discussion_id=<?php echo $item['discussion_id']; ?>" style="color: #dc3545; font-weight: bold;">⚠️ Take Action</a>
+                <a href="discussion_page.php?discussion_id=<?php echo $item['discussion_id']; ?>" style="color: #dc3545; font-weight: bold;">Take Action</a>
             <?php endif; ?>
         </td>
     </tr>
@@ -263,7 +263,7 @@ $appeals = get_author_appeals($pdo, $member_id);
             <?php elseif ($appeal['status'] === 'denied'): ?>
                 <span class="status-denied">✗ Appeal Denied - Blacklist Upheld</span>
             <?php else: ?>
-                <span class="status-pending">⏳ Pending Review</span>
+                <span class="status-pending">Pending Review</span>
             <?php endif; ?>
         </td>
         <td style="text-align: center;">

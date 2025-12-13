@@ -257,32 +257,6 @@ if (isset($_SESSION['pseudonym'])) {
 }
 ?>
 
-<?php if (!empty($unacknowledged_warnings)): ?>
-<p><strong>Warning: You have <?php echo count($unacknowledged_warnings); ?> unacknowledged warning(s).</strong>
-<a href="warnings_page.php">View Warnings</a></p>
-<?php endif; ?>
-
-<?php if ($voteable_count > 0): ?>
-<p><strong>Notice: You have <?php echo $voteable_count; ?> active plagiarism vote(s) requiring your attention.</strong>
-<a href="committees_page.php">View and Vote</a></p>
-<?php endif; ?>
-
-<?php if (!empty($blacklisted_no_appeal)): ?>
-<div style="background: #ffebee; border: 2px solid #d32f2f; padding: 15px; margin: 15px 0; border-radius: 5px;">
-    <h3 style="color: #d32f2f; margin-top: 0;">⚠️ URGENT: Blacklisted Publication<?php echo count($blacklisted_no_appeal) > 1 ? 's' : ''; ?> Require<?php echo count($blacklisted_no_appeal) > 1 ? '' : 's'; ?> Your Attention!</h3>
-    <p><strong><?php echo count($blacklisted_no_appeal); ?> of your publication<?php echo count($blacklisted_no_appeal) > 1 ? 's have' : ' has'; ?> been blacklisted for plagiarism.</strong></p>
-    <p>You have received a plagiarism strike. You may appeal this decision to an independent committee.</p>
-    <ul style="margin: 10px 0;">
-        <?php foreach ($blacklisted_no_appeal as $item): ?>
-        <li>
-            <strong><?php echo htmlspecialchars($item['pub_title']); ?></strong>
-            - <a href="discussion_page.php?discussion_id=<?php echo $item['discussion_id']; ?>" style="color: #d32f2f; font-weight: bold;">File Appeal Now</a>
-        </li>
-        <?php endforeach; ?>
-    </ul>
-    <p><a href="my_appeals_page.php" style="color: #d32f2f; font-weight: bold;">View All Blacklisted Publications & Appeals →</a></p>
-</div>
-<?php endif; ?>
 
 <!-- Popular Items Section -->
 <h2>Most Popular Publications</h2>
