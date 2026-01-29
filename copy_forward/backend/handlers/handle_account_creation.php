@@ -1,15 +1,4 @@
 <?php
-/*
-Comp 353: Databases 
-Section F 
-Bipin C. Desai 
-Final Project
-Group 14 
-William Shaw (40251876) 
-William Picard (40190199) 
-Jeremy Jauffred (40150046) 
-*/
-
 # This is a backend php file for handling the creation of an account
 
 if (session_status() === PHP_SESSION_NONE) {

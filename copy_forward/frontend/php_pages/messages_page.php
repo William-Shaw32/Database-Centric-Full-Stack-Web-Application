@@ -1,15 +1,4 @@
 <?php
-/*
-Comp 353: Databases 
-Section F 
-Bipin C. Desai 
-Final Project
-Group 14 
-William Shaw (40251876) 
-William Picard (40190199) 
-Jeremy Jauffred (40150046) 
-*/
-
 # This page allows users to view their private messages (inbox and sent)
 
 if (session_status() === PHP_SESSION_NONE) {

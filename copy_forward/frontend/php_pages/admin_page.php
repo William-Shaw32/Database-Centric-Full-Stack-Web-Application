@@ -1,15 +1,4 @@
 <?php
-/*
-Comp 353: Databases 
-Section F 
-Bipin C. Desai 
-Final Project
-Group 14 
-William Shaw (40251876) 
-William Picard (40190199) 
-Jeremy Jauffred (40150046) 
-*/
-
 # This is the administrator page for managing users, committees, charities, and publications
 session_start(); 
 require_once "../../backend/db_config/db.php";

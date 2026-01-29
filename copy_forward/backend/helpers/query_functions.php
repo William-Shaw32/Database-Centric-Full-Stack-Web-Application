@@ -1,14 +1,4 @@
 <?php
-/*
-Comp 353: Databases 
-Section F 
-Bipin C. Desai 
-Final Project
-Group 14 
-William Shaw (40251876) 
-William Picard (40190199) 
-Jeremy Jauffred (40150046) 
-*/
 
 // Member
 function create_member($pdo, $pseudonym, $email_address, $password_hash, $orcid_id, $full_name, $organization, $address, $recovery_email, $role, $inviter_member_id, $matrix_code, $matrix_expires_at) {

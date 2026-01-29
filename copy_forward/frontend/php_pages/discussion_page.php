@@ -1,15 +1,4 @@
 <?php
-/*
-Comp 353: Databases 
-Section F 
-Bipin C. Desai 
-Final Project
-Group 14 
-William Shaw (40251876) 
-William Picard (40190199) 
-Jeremy Jauffred (40150046) 
-*/
-
 # This page shows a specific plagiarism discussion with posts and voting
 # IMPORTANT: Only accessible to members who downloaded the publication (during voting)
 # and committee members (during discussion phase)

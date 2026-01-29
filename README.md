@@ -1,12 +1,3 @@
-Comp 353: Databases 
-Section F 
-Bipin C. Desai 
-Final Project
-Group 14 
-William Shaw (40251876) 
-William Picard (40190199) 
-Jeremy Jauffred (40150046) 
-
 ==========================================
 Copy Forward Publishing System README file
 ==========================================
@@ -24,7 +15,6 @@ Copy Forward Publishing System README file
 
 - MATRIX FOR ALL STARTING MEMBERS
 
-    
         1   2   3   4   5
     A   3   G   O   B   B
     B   E   B   3   A   2
