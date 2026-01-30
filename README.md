@@ -10,6 +10,10 @@ Statistics
 Admin Panel
 <img width="2514" height="1275" alt="image" src="https://github.com/user-attachments/assets/e5ee13b5-1201-4f93-b477-27ea9736f86c" />
 
+Schema
+<img width="449" height="432" alt="image" src="https://github.com/user-attachments/assets/a836630f-d1de-430a-bec1-104d473db66a" />
+
+
 This repository implements a database-centric full-stack PHP web application that acts a publication management platform. The system is built on a normalized relational schema, using SQL as the primary mechanism for data modeling, integrity enforcement, and query-driven behavior.
 
 The implementation emphasizes relational structure and schema-level design, allowing application behavior to be analyzed primarily through table relationships, constraints, and queries. The project serves as a focused exploration of SQL-driven application architecture in a full-stack context.
