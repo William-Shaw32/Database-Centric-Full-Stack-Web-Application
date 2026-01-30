@@ -29,6 +29,7 @@ Program Specific Instructions:
 - Once signed in you can create an invite code to create more members
 - The rest of the internal logic of the copy forward program is fairly self-explainatory
 
+PREMADE USER NAMES (As found in Population.sql):
 
 2FA MATRIX FOR ALL PREMADE MEMBERS:
 
@@ -40,67 +41,3 @@ Program Specific Instructions:
     E   D   C   F   X   R
 
 PASSWORD FOR ALL PREMADE MEMBERS: Password123!@#
-
-
-Directories:
-- index.php (Routes to the login page from the base url)
-- CopyForwardWebsite
-	- README.md
-	- copy_forward
-		-sql
-			-schema.sql               (Schema)
-			-Population.sql           (Starter Population Script)
-		-backend
-			-db_config
-				-db.php	        (Database Connection)
-			-helpers
-				-query_functions.php (Generic query functions)
-			-handlers (Backend Handlers with no Visuals)	
-				handle_account_creation.php      
-				handle_donation.php  handle_logout.php      
-				handle_search_pub.php
-				handle_admin.php                 
-				handle_download.php  
-				handle_message.php     
-				handle_verify_inviter.php
-				handle_comment.php               
-				handle_edit_pub.php  
-				handle_moderation.php  
-				handle_warning.php
-				handle_committee_membership.php  
-				handle_invite.php    
-				handle_profile.php
-				handle_committee.php            
-				handle_login.php    
-				handle_pub_upload.php
-		-frontend
-			-php_pages (Front Facing Pages)
-				admin_page.php           
-				donate_page.php         
-				matrix_verify_page.php       
-				pub_upload_page.php
-				appeal_page.php          
-				edit_pub_page.php        
-				messages_page.php            
-				search_pub_page.php
-				author_page.php          
-				home_page.php            
-				moderation_page.php          
-				statistics_page.php
-				committee_page.php       
-				invitation_page.php      
-				my_appeals_page.php          
-				view_pub_page.php
-				committees_page.php      
-				invite_page.php          
-				my_matrix_page.php           
-				warnings_page.php
-				create_account_page.php  
-				login_page.php           
-				my_profile_page.php
-				debug_statistics.php     
-				matrix_display_page.php  
-				plagiarism_test_page.php
-				discussion_page.php      
-				matrix_renewal_page.php  
-				pub_search_results_page.php
