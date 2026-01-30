@@ -26,7 +26,7 @@ What this project demonstrates:
 - End-to-end CRUD workflows backed by a relational database
 - Integration of a relational backend with a PHP-based web frontend styled with CSS
 
-This project was developed in an academic setting as part of a databases course. It is a PHP web application intended to run on a standard Apache–MySQL stack. Below are some instructions for running the project locally:
+This project was developed in an academic setting as part of a group project in a databases course. It is a PHP web application intended to run on a standard Apache–MySQL stack. Below are some instructions for running the project locally:
 - src/backend/db_config/db_local.php is where a local database connection can be configured
 - There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually to recreate the tables and table data
 - The population script contains starter data such as members, publications, and downloads
