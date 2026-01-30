@@ -30,7 +30,7 @@ Program Specific Instructions:
 - The rest of the internal logic of the copy forward program is fairly self-explainatory
 
 
-MATRIX FOR ALL STARTING MEMBERS
+2FA MATRIX FOR ALL PREMADE MEMBERS:
 
         1   2   3   4   5
     A   3   G   O   B   B
@@ -39,11 +39,10 @@ MATRIX FOR ALL STARTING MEMBERS
     D   U   G   B   Y   K
     E   D   C   F   X   R
 
-PASSWORD FOR ALL STARTING MEMBERS: Password123!@#
+PASSWORD FOR ALL PREMADE MEMBERS: Password123!@#
 
 
-Directories
-
+Directories:
 - index.php (Routes to the login page from the base url)
 - CopyForwardWebsite
 	- README.md
