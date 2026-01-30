@@ -223,7 +223,7 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
         <?php if ($role === 'administrator'): ?>
             <li><a href="admin_page.php">Administrator Panel</a></li>
         <?php endif; ?>
-         <li><a href="statistics_page.php">View CFP Statistics</a></li>
+         <li><a href="statistics_page.php">View Statistics</a></li>
         <li><a href="../../backend/handlers/handle_logout.php">Log Out</a></li>
     <?php else: ?>
         <li><a href="login_page.php">Log In</a></li>

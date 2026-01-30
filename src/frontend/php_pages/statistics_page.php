@@ -232,8 +232,8 @@ $total_donations = get_total_donations_amount($pdo);
     <?php endif; ?>
 </div>
 
-<h1>Record of CFP Statistics</h1>
-<p>CFP maintains the statistics of its use and publishes it online with the set of annual statistics.</p>
+<h1>Record of Statistics</h1>
+<p>We maintain the statistics of use and publish it online with a set of annual statistics.</p>
 
 <?php if (!$stats_enabled): ?>
 <div class="stats-disabled">
@@ -280,7 +280,7 @@ $total_donations = get_total_donations_amount($pdo);
 
 <!-- 1. Growth and Usage of Content -->
 <div class="section">
-    <h2>Growth and Usage of Content in CFP</h2>
+    <h2>Growth and Usage of Content</h2>
     <p>Publications and downloads over time.</p>
     
     <?php if (!empty($content_growth)): ?>
@@ -307,7 +307,7 @@ $total_donations = get_total_donations_amount($pdo);
 
 <!-- 2. Annual Access to CFP's Content -->
 <div class="section">
-    <h2>Annual Access to CFP's Content</h2>
+    <h2>Annual Access to Content</h2>
     <p>Total downloads per year showing platform engagement.</p>
     
     <?php if (!empty($annual_access)): ?>
@@ -333,7 +333,7 @@ $total_donations = get_total_donations_amount($pdo);
 
 <!-- 3. Annual Access by Countries -->
 <div class="section">
-    <h2>Annual Access of CFP's Content by Countries</h2>
+    <h2>Annual Access of Content by Countries</h2>
     <p>Downloads distribution by member organization location<?php echo $selected_year ? " for $selected_year" : " (All Time)"; ?>.</p>
     
     <?php if (!empty($access_by_country)): ?>
@@ -365,7 +365,7 @@ $total_donations = get_total_donations_amount($pdo);
 
 <!-- 4. Annual Access by Authors -->
 <div class="section">
-    <h2> Annual Access of CFP's Content by Authors</h2>
+    <h2> Annual Access of Content by Authors</h2>
     <p>Downloads of publications grouped by author<?php echo $selected_year ? " for $selected_year" : " (All Time)"; ?>.</p>
     
     <?php if (!empty($access_by_author)): ?>
@@ -399,7 +399,7 @@ $total_donations = get_total_donations_amount($pdo);
 
 <!-- 5. Most Downloaded Authors - Ranked -->
 <div class="section">
-    <h2>Most Downloaded CFP Authors - Ranked</h2>
+    <h2>Most Downloaded Authors - Ranked</h2>
     <p>Top 10 authors by total downloads of their publications (All Time).</p>
     
     <?php if (!empty($top_authors)): ?>
