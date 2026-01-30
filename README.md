@@ -21,7 +21,6 @@ What this project demonstrates:
 - End-to-end CRUD workflows backed by a relational database
 - Integration of a relational backend with a PHP-based web frontend styled with CSS
 
-
 Program Specific Instructions:	
 - There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually on the server if recreating the tables and table data
 - The population script contains starter data such as members, publications, and downloads
@@ -29,9 +28,21 @@ Program Specific Instructions:
 - Once signed in you can create an invite code to create more members
 - The rest of the internal logic of the copy forward program is fairly self-explainatory
 
-PREMADE USER NAMES (As found in Population.sql):
+*NOTE THAT ALL PERSONAL INFORMATION IN THE DATABASE IS FICTIONAL AS THE WEB APPLICATION IS JUST AN EXERCIS*
 
-2FA MATRIX FOR ALL PREMADE MEMBERS:
+Premade Member Emails (As found in the population script):
+- admin@gmail.com
+- moderator.northwind@cfp.global
+- ink.voyager@literati.press
+- quill.harbor@marinerjournals.com
+- sable.pen@obscuriaresearch.org
+- mist.scanner@cloudmail.net
+- lumen.frost@skyhaven.io
+- echo.harbor@tidemail.ca
+
+Password for all premade members: Password123!@#
+
+2FA matrix for all premade members:
 
         1   2   3   4   5
     A   3   G   O   B   B
@@ -39,5 +50,3 @@ PREMADE USER NAMES (As found in Population.sql):
     C   8   K   G   R   Z
     D   U   G   B   Y   K
     E   D   C   F   X   R
-
-PASSWORD FOR ALL PREMADE MEMBERS: Password123!@#
