@@ -11,6 +11,7 @@ Admin Panel:
 <img width="2514" height="1275" alt="image" src="https://github.com/user-attachments/assets/e5ee13b5-1201-4f93-b477-27ea9736f86c" />
 
 Schema:
+
 <img width="449" height="432" alt="image" src="https://github.com/user-attachments/assets/a836630f-d1de-430a-bec1-104d473db66a" />
 
 
