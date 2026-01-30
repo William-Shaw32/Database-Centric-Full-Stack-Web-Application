@@ -22,7 +22,7 @@ What this project demonstrates:
 - Integration of a relational backend with a PHP-based web frontend styled with CSS
 
 
-Program Specific Instructions
+Program Specific Instructions:	
 - There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually on the server if recreating the tables and table data
 - The population script contains starter data such as members, publications, and downloads
 - In order to sign in user any of the premade members you will need to use the premade 2FA matrix found in the Population script. All premade members start with the same matrix for convenience
@@ -30,7 +30,7 @@ Program Specific Instructions
 - The rest of the internal logic of the copy forward program is fairly self-explainatory
 
 
-- MATRIX FOR ALL STARTING MEMBERS
+MATRIX FOR ALL STARTING MEMBERS
 
         1   2   3   4   5
     A   3   G   O   B   B
@@ -39,10 +39,10 @@ Program Specific Instructions
     D   U   G   B   Y   K
     E   D   C   F   X   R
 
-- PASSWORD FOR ALL STARTING MEMBERS: Password123!@#
+PASSWORD FOR ALL STARTING MEMBERS: Password123!@#
 
 
-- Directories
+Directories
 
 - index.php (Routes to the login page from the base url)
 - CopyForwardWebsite
