@@ -10,7 +10,7 @@ Statistics:
 Admin Panel:
 <img width="2514" height="1275" alt="image" src="https://github.com/user-attachments/assets/e5ee13b5-1201-4f93-b477-27ea9736f86c" />
 
-Schema:
+## Schema:
 <img width="590" height="462" alt="image" src="https://github.com/user-attachments/assets/b5d2272c-a8c6-4918-81df-210177a64ca6" />
 
 
