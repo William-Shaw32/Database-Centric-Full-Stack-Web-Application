@@ -10,10 +10,9 @@ Statistics:
 Admin Panel:
 <img width="2514" height="1275" alt="image" src="https://github.com/user-attachments/assets/e5ee13b5-1201-4f93-b477-27ea9736f86c" />
 
-<figure>
-  <figcaption><strong>Schema</strong></figcaption>
-  <img src="https://github.com/user-attachments/assets/a836630f-d1de-430a-bec1-104d473db66a"" />
-</figure>
+Schema:
+<img width="590" height="462" alt="image" src="https://github.com/user-attachments/assets/b5d2272c-a8c6-4918-81df-210177a64ca6" />
+
 
 
 This repository implements a database-centric full-stack PHP web application that acts a publication management platform. The system is built on a normalized relational schema, using SQL as the primary mechanism for data modeling, integrity enforcement, and query-driven behavior.
