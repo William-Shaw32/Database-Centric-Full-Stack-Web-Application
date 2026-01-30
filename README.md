@@ -21,6 +21,7 @@ What this project demonstrates:
 - End-to-end CRUD workflows backed by a relational database
 - Integration of a relational backend with a PHP-based web frontend styled with CSS
 
+
 - Program Specific Instructions
 * There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually on the server if recreating the tables and table data
 * The population script contains starter data such as members, publications, and downloads
