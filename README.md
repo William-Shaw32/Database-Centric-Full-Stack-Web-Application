@@ -28,7 +28,7 @@ Program Specific Instructions:
 - Once signed in you can create an invite code to create more members
 - The rest of the internal logic of the copy forward program is fairly self-explainatory
 
-*NOTE THAT ALL PERSONAL INFORMATION IN THE DATABASE IS FICTIONAL AS THE WEB APPLICATION IS JUST AN EXERCIS*
+*NOTE THAT ALL PERSONAL INFORMATION IN THE DATABASE IS FICTIONAL AS THE WEB APPLICATION IS JUST AN EXERCISE*
 
 Premade Member Emails (As found in the population script):
 - admin@gmail.com
