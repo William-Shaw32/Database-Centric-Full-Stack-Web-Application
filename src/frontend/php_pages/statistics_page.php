@@ -233,7 +233,7 @@ $total_donations = get_total_donations_amount($pdo);
 </div>
 
 <h1>Record of Statistics</h1>
-<p>We maintain the statistics of use and publish it online with a set of annual statistics.</p>
+<p>We maintain statistics of use and publish it online with a set of annual statistics.</p>
 
 <?php if (!$stats_enabled): ?>
 <div class="stats-disabled">
