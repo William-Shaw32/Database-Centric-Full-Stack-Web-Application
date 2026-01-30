@@ -21,12 +21,12 @@ What this project demonstrates:
 - End-to-end CRUD workflows backed by a relational database
 - Integration of a relational backend with a PHP-based web frontend styled with CSS
 
-Program Specific Instructions:	
-- There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually on the server if recreating the tables and table data
+This project was developed in an academic setting as part of a databases course. It is a PHP web application intended to run on a standard Apache–MySQL stack. Below are some instructions for running the project locally:
+- src/backend/db_config/db_local.php is where a local database connection can be configured
+- There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually to recreate the tables and table data
 - The population script contains starter data such as members, publications, and downloads
-- In order to sign in user any of the premade members you will need to use the premade 2FA matrix found in the Population script. All premade members start with the same matrix for convenience
+- In order to sign in as one of the premade members you will need to use one of the premade emails and password, along with the 2FA matrix. All premade members start with the same password and matrix for convenience
 - Once signed in you can create an invite code to create more members
-- The rest of the internal logic of the copy forward program is fairly self-explainatory
 
 *NOTE THAT ALL PERSONAL INFORMATION IN THE DATABASE IS FICTIONAL AS THE WEB APPLICATION IS JUST AN EXERCISE*
 
