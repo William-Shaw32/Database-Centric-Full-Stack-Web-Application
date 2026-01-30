@@ -21,56 +21,56 @@
     VALUES
     ('AtlasKeeper', 'admin@gmail.com', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0002-9811-4720',
      'Mara Isolde Renn', 'CopyForward HQ', '412 Crescent Road, Montreal, QC', 'mara.renn.recover@gmail.com',
-     'administrator', NULL, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'administrator', NULL, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('NorthWind', 'moderator.northwind@cfp.global', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0003-4029-1187',
      'Silas Thornewood', 'Independent Ethics Council', '97 Ash Grove Lane, Ottawa, ON', 'silas.thornewood.help@gmail.com',
-     'moderator', 1, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'moderator', 1, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('InkVoyager', 'ink.voyager@literati.press', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0001-9923-5510',
      'Daphne Mirecourt', 'Literati Press', '201 Brookline Street, Halifax, NS', 'daphne.backup@mailbox.org',
-     'author', 2, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'author', 2, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('QuillHarbor', 'quill.harbor@marinerjournals.com', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0001-4082-7744',
      'Jonas Marwick Rell', 'Mariner Research Journals', '18 Gull’s Crest Road, St. John’s, NL', 'jonas.rell.recover@protonmail.com',
-     'author', 1, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'author', 1, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('SablePen', 'sable.pen@obscuriaresearch.org', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', '0000-0002-7721-6631',
      'Clara Évrault', 'Obscuria Research Cooperative', '44 Rue des Montagnards, Québec City, QC',
-     'clara.evrault.contact@outlook.fr', 'author', 3, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'clara.evrault.contact@outlook.fr', 'author', 3, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('MistScanner', 'mist.scanner@cloudmail.net', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', NULL,
      'Everett Rowan Bell', 'Freelance Analyst', '7 Willowlight Ave, Victoria, BC', 'everett.rowan.bell.recover@gmail.com',
-     'member', 4, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'member', 4, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('LumenFrost', 'lumen.frost@skyhaven.io', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', NULL,
      'Rhea Linden Voss', 'Skyhaven Technologies', '903 Alder Peak Road, Calgary, AB', 'rhea.voss.reset@skyhaven.io',
-     'member', 1, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'member', 1, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
     INSERT INTO members 
     (pseudonym, email_address, password_hash, orcid_id, full_name, organization, address, recovery_email, role, inviter_member_id, matrix_code, matrix_expires_at)
     VALUES
     ('HarborEcho', 'echo.harbor@tidemail.ca', '$2b$10$f5.IoDiaX81o0pikoL3JrO2S3mDucv83pdu/jir2GT4u1L7Xy04JK', NULL,
      'Tobias Arlen Shore', 'North Coast Institute', '15 Brinewharf Court, Vancouver, BC', 'tobias.shore.recover@tidemail.ca',
-     'member', 6, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2026-01-09 21:55:02');
+     'member', 6, '3GOBB\nEB3A2\n8KGRZ\nUGBYK\nDCFXR', '2100-01-09 21:55:02');
 
 
 
