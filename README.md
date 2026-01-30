@@ -22,12 +22,12 @@ What this project demonstrates:
 - Integration of a relational backend with a PHP-based web frontend styled with CSS
 
 
-- Program Specific Instructions
-* There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually on the server if recreating the tables and table data
-* The population script contains starter data such as members, publications, and downloads
-* In order to sign in user any of the premade members you will need to use the premade 2FA matrix found in the Population script. All premade members start with the same matrix for convenience
-* Once signed in you can create an invite code to create more members
-* The rest of the internal logic of the copy forward program is fairly self-explainatory
+Program Specific Instructions
+- There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually on the server if recreating the tables and table data
+- The population script contains starter data such as members, publications, and downloads
+- In order to sign in user any of the premade members you will need to use the premade 2FA matrix found in the Population script. All premade members start with the same matrix for convenience
+- Once signed in you can create an invite code to create more members
+- The rest of the internal logic of the copy forward program is fairly self-explainatory
 
 
 - MATRIX FOR ALL STARTING MEMBERS
