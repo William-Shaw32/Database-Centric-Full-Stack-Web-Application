@@ -233,7 +233,7 @@ if (isset($_SESSION['member_id']) && ($role === 'moderator' || $role === 'admini
 
 <div class="content">
 <div class="content-inner">
-<h1>Publishing System</h1>
+<h1>Home</h1>
 <?php
 if (isset($_SESSION['pseudonym'])) {
     echo "<p>Welcome back, " . htmlspecialchars($_SESSION['pseudonym']) . "! ";
