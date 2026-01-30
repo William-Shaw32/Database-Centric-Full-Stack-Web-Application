@@ -27,6 +27,7 @@ This project was developed in an academic setting as part of a databases course.
 - The population script contains starter data such as members, publications, and downloads
 - In order to sign in as one of the premade members you will need to use one of the premade emails and password, along with the 2FA matrix. All premade members start with the same password and matrix for convenience
 - Once signed in you can create an invite code to create more members
+- Index.php routes to the login page, so the local host URL only needs to go as deep as the repo root
 
 *NOTE THAT ALL PERSONAL INFORMATION IN THE DATABASE IS FICTIONAL AS THE WEB APPLICATION IS JUST AN EXERCISE*
 
