@@ -19,13 +19,6 @@ This repository implements a database-centric full-stack PHP web application tha
 
 The implementation emphasizes relational structure and schema-level design, allowing application behavior to be analyzed primarily through table relationships, constraints, and queries. The project serves as a focused exploration of SQL-driven application architecture in a full-stack context.
 
-What this project demonstrates:
-- Design of a scaled, interconnected relational database schema
-- Use of SQL for data modeling, constraints, and referential integrity
-- Implementation of server-side application logic in PHP
-- End-to-end CRUD workflows backed by a relational database
-- Integration of a relational backend with a PHP-based web frontend styled with CSS
-
 This project was developed in an academic setting as part of a group project in a databases course. It is a PHP web application intended to run on a standard Apache–MySQL stack. Below are some instructions for running the project locally:
 - src/backend/db_config/db_local.php is where a local database connection can be configured
 - There are two pure sql files in the program: schema.sql and Population.sql. Both of these will need to be run manually to recreate the tables and table data
@@ -34,7 +27,7 @@ This project was developed in an academic setting as part of a group project in 
 - Once signed in you can create an invite code to create more members
 - Index.php routes to the login page, so the local host URL only needs to go as deep as the repo root
 
-*NOTE THAT ALL PERSONAL INFORMATION IN THE DATABASE IS FICTIONAL AS THE WEB APPLICATION IS JUST AN EXERCISE*
+*Note that all personal information in the database is fictional as the web application is just an exercise.*
 
 Premade Member Emails (As found in the population script):
 - admin@gmail.com
