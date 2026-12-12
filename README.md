@@ -17,7 +17,7 @@
 
 This repository implements a database-centric full-stack PHP web application that acts a publication management platform. The system is built on a normalized relational schema, using SQL as the primary mechanism for data modeling, integrity enforcement, and query-driven behavior.
 
-The implementation emphasizes relational structure and schema-level design, allowing application behavior to be analyzed primarily through table relationships, constraints, and queries. The project serves as a focused exploration of SQL-driven application architecture in a full-stack context.
+The implementation emphasizes relational structure and schema-level design, allowing application behavior to be analyzed primarily through table relationships, constraints, and queries. The project serves as an exploration of SQL-driven application architecture in a full-stack context.
 
 This project was developed in an academic setting as part of a group project in a databases course. It is a PHP web application intended to run on a standard Apache–MySQL stack. Below are some instructions for running the project locally:
 - src/backend/db_config/db_local.php is where a local database connection can be configured
