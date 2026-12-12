@@ -1,17 +1,17 @@
 ## Home Page
-<img width="1265" height="731" alt="image" src="https://github.com/user-attachments/assets/844303ff-5e70-4470-8971-5e7b7d08db43" />
+<img width="1265" height="731" alt="image" src="docs/images/home-page.png" />
 
 ## User Profile
-<img width="1399" height="1253" alt="image" src="https://github.com/user-attachments/assets/02e30ee4-ec1e-442e-8edf-c7f916d21e93" />
+<img width="1399" height="1253" alt="image" src="docs/images/user-profile.png" />
 
 ## Statistics
-<img width="1843" height="1461" alt="image" src="https://github.com/user-attachments/assets/b5f6eb76-54c9-4cce-91f6-56e64afa23a1" />
+<img width="1843" height="1461" alt="image" src="docs/images/statistics.png" />
 
 ## Admin Panel
-<img width="2514" height="1275" alt="image" src="https://github.com/user-attachments/assets/e5ee13b5-1201-4f93-b477-27ea9736f86c" />
+<img width="2514" height="1275" alt="image" src="docs/images/admin-panel.png" />
 
 ## Schema
-<img width="590" height="462" alt="image" src="https://github.com/user-attachments/assets/b5d2272c-a8c6-4918-81df-210177a64ca6" />
+<img width="590" height="462" alt="image" src="docs/images/schema.png" />
 
 ## Description
 
