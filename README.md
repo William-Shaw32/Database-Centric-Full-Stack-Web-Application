@@ -1,18 +1,3 @@
-## Home Page
-<img width="1265" height="731" alt="image" src="docs/images/home-page.png" />
-
-## User Profile
-<img width="1399" height="1253" alt="image" src="docs/images/user-profile.png" />
-
-## Statistics
-<img width="1843" height="1461" alt="image" src="docs/images/statistics.png" />
-
-## Admin Panel
-<img width="2514" height="1275" alt="image" src="docs/images/admin-panel.png" />
-
-## Schema
-<img width="590" height="462" alt="image" src="docs/images/schema.png" />
-
 ## Description
 
 This repository implements a database-centric full-stack PHP web application that acts a publication management platform. The system is built on a normalized relational schema, using SQL as the primary mechanism for data modeling, integrity enforcement, and query-driven behavior.
@@ -49,3 +34,15 @@ Password for all premade members: Password123!@#
     C   8   K   G   R   Z
     D   U   G   B   Y   K
     E   D   C   F   X   R
+
+## Schema
+<img width="590" height="462" alt="image" src="docs/images/schema.png" />
+
+## User Profile
+<img width="1399" height="1253" alt="image" src="docs/images/user-profile.png" />
+
+## Statistics
+<img width="1843" height="1461" alt="image" src="docs/images/statistics.png" />
+
+## Admin Panel
+<img width="2514" height="1275" alt="image" src="docs/images/admin-panel.png" />
